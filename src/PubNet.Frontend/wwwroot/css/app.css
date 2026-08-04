@@ -36,3 +36,8 @@
     min-block-size: 100vh;
     min-block-size: 100dvh;
 }
+
+/* rows containing buttons grow taller than their text; without this the text hugs the top edge */
+table.is-vcentered-cells td {
+	vertical-align: middle;
+}
