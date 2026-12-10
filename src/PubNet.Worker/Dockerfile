@@ -18,6 +18,7 @@ RUN apt-get update && apt-get install \
     cmake \
     curl \
     git \
+    openssh-client \
     ninja-build \
     pkg-config \
     unzip \
@@ -25,7 +26,7 @@ RUN apt-get update && apt-get install \
     zip \
     libglu1-mesa \
     -y --no-install-recommends && \
-    rm -rf /var/lib/apt/lists/* \
+    rm -rf /var/lib/apt/lists/*
 
 WORKDIR /flutter
 RUN git clone https://github.com/flutter/flutter.git -b stable flutter
