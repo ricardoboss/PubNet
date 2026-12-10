@@ -10,13 +10,15 @@
     <base href="/"/>
 
     <link href="css/app.css" rel="stylesheet"/>
-    <link href="favicon.png" rel="icon" type="image/png"/>
+    <link href="assets/pubnet/logo.40x40.png" rel="icon" type="image/png" sizes="40x40"/>
+    <link href="assets/pubnet/logo.196x196.png" rel="icon" type="image/png" sizes="196x196"/>
     <link href="PubNet.Frontend.styles.css" rel="stylesheet"/>
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.1/css/bulma.min.css"/>
     <link href="_content/Blazorise.Icons.FontAwesome/v6/css/all.min.css" rel="stylesheet">
     <link href="_content/Blazorise/blazorise.css?v=1.8.9.0" rel="stylesheet"/>
     <link href="_content/Blazorise.Bulma/blazorise.bulma.css?v=1.8.9.0" rel="stylesheet"/>
+    <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet"/>
 </head>
 
 <body>
@@ -42,10 +44,13 @@
         return result;
     };
 
+    Utils.prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     Utils.reloadTooltips = function () {
         [...document.querySelectorAll('[data-bs-toggle="tooltip"]')].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl));
     }
 </script>
+<script src="_content/MudBlazor/MudBlazor.min.js"></script>
 <script src="_framework/blazor.webassembly.js"></script>
 </body>
 

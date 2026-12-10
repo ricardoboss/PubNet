@@ -4,6 +4,7 @@ using Blazorise.Bulma;
 using Blazorise.Icons.FontAwesome;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+using MudBlazor.Services;
 using PubNet.Frontend;
 using PubNet.Frontend.Services;
 using PubNet.SDK.Extensions;
@@ -54,6 +55,8 @@ builder.Services
 	})
 	.AddBulmaProviders()
 	.AddFontAwesomeIcons();
+
+builder.Services.AddMudServices();
 
 // set up common services
 builder.Services

@@ -2,6 +2,11 @@
 @inject OnboardingService Onboarding
 @inject NavigationManager Nav
 
+<MudBlazor.MudThemeProvider Theme="@PubNet.Frontend.Style.PubNetTheme.Default"/>
+<MudBlazor.MudPopoverProvider/>
+<MudBlazor.MudDialogProvider/>
+<MudBlazor.MudSnackbarProvider/>
+
 <Layout Style="height: auto">
 	<LayoutHeader>
 		<NavBar />
