@@ -56,7 +56,6 @@ public static class PubNetStatusCodes
 		Status473PackageDiscontinued => "package-discontinued",
 		Status474VersionConflict => "version-conflict",
 
-
 		Status480LastAdmin => "last-admin",
 
 		_ => null,
