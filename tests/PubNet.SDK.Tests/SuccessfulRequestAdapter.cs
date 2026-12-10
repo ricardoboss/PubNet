@@ -55,4 +55,3 @@ internal sealed class SuccessfulRequestAdapter : IRequestAdapter
 
     public string? BaseUrl { get; set; } = "https://example.test";
 }
-

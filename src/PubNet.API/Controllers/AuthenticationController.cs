@@ -171,10 +171,10 @@ public class AuthenticationController(
 		CancellationToken cancellationToken = default)
 	{
 		var author = await context.RequireAuthorAsync(User, db, cancellationToken);
-		
+
 		if (!await passwordManager.IsValid(db, author, dto.OldPassword, cancellationToken))
 			return Error<InvalidPasswordErrorDto>(PubNetStatusCodes.Status461InvalidPassword);
-		
+
 		if (string.IsNullOrWhiteSpace(dto.NewPassword))
 			return Error<InvalidNewPasswordErrorDto>(PubNetStatusCodes.Status467InvalidNewPassword);
 

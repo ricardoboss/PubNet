@@ -55,7 +55,7 @@ public static class PubNetStatusCodes
 		Status472InvalidPubSpec => "invalid-pubspec",
 		Status473PackageDiscontinued => "package-discontinued",
 		Status474VersionConflict => "version-conflict",
-		
+
 
 		Status480LastAdmin => "last-admin",
 
