@@ -21,7 +21,7 @@ public static class PubNetTheme
 			DefaultBorderRadius = "0.5rem",
 		},
 
-		PaletteDark = new()
+		PaletteDark = new PaletteDark()
 		{
 			Black = Palette.Black,
 			White = Palette.White,
@@ -52,7 +52,7 @@ public static class PubNetTheme
 			Surface = Palette.Gray.Shade(70),
 		},
 
-		PaletteLight = new()
+		PaletteLight = new PaletteLight()
 		{
 			Black = Palette.Black,
 			White = Palette.White,
