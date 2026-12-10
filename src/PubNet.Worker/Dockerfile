@@ -18,6 +18,7 @@ RUN apt-get update && apt-get install \
     cmake \
     curl \
     git \
+    openssh-client \
     ninja-build \
     pkg-config \
     unzip \
