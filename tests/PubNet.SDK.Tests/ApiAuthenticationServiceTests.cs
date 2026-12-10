@@ -61,37 +61,37 @@ public class ApiAuthenticationServiceTests
 
 
 	[Test]
-	public void TestChangePasswordMapsInvalidPassword()
+	public async Task TestChangePasswordMapsInvalidPassword()
 	{
 		var api = new InvalidPasswordErrorDto
 		{
 			Error = new() { Code = "invalid-password", Message = "nope" }
 		};
 
-		var e = Assert.ThrowsAsync<InvalidPasswordException>(
+		var e = await Assert.ThrowsAsync<InvalidPasswordException>(
 			() => Service(api).ChangePasswordAsync("wrong-password", "new-password"));
 
 		Assert.That(e?.InnerException, Is.SameAs(api));
 	}
 
 	[Test]
-	public void TestChangePasswordMapsInvalidNewPassword()
+	public async Task TestChangePasswordMapsInvalidNewPassword()
 	{
 		var api = new InvalidNewPasswordErrorDto
 		{
 			Error = new() { Code = "invalid-new-password", Message = "nope" }
 		};
 
-		var e = Assert.ThrowsAsync<InvalidNewPasswordException>(
+		var e = await Assert.ThrowsAsync<InvalidNewPasswordException>(
 			() => Service(api).ChangePasswordAsync("hunter2", "hunter2"));
 
 		Assert.That(e?.InnerException, Is.SameAs(api));
 	}
 
 	[Test]
-	public void TestChangePasswordMapsUnexpectedApiErrors()
+	public async Task TestChangePasswordMapsUnexpectedApiErrors()
 	{
-		Assert.ThrowsAsync<UnexpectedResponseException>(
+		await Assert.ThrowsAsync<UnexpectedResponseException>(
 			() => Service(new ApiException("boom"))
 				.ChangePasswordAsync("hunter2", "new-password"));
 	}
