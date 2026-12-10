@@ -197,11 +197,11 @@ services:
 <details>
   <summary>Reverse proxy configuration (<code>Caddyfile</code>)</summary>
 
-In case you want a reverse proxy, configure it appropriately (in this case using a Caddyfile):
+The API image listens on port `8080` by default; the frontend image still listens on `80`. When upgrading an existing deployment using Caddy, change the backend upstream from `backend:80` to `backend:8080`. Leave the frontend upstream unchanged.
 
 ```Caddyfile
 *:80, *:443 {
-    reverse_proxy /api/* backend:80
+    reverse_proxy /api/* backend:8080
     reverse_proxy /* frontend:80
 }
 ```
