@@ -7,17 +7,15 @@
 <MudBlazor.MudDialogProvider/>
 <MudBlazor.MudSnackbarProvider/>
 
-<Layout Style="height: auto">
-	<LayoutHeader>
-		<NavBar />
-	</LayoutHeader>
-	<LayoutContent Padding="Padding.Is4" Style="min-height: calc(100vh - 3rem)">
+<div class="pubnet-shell">
+	<NavBar/>
+	<main id="main-content" class="pubnet-content">
 		@Body
-	</LayoutContent>
-	<LayoutFooter>
-		<FooterBar />
-	</LayoutFooter>
-</Layout>
+	</main>
+	<footer>
+		<FooterBar/>
+	</footer>
+</div>
 
 @code {
 
