@@ -1,44 +1,23 @@
 @using System.Text
-<Alert Color="Color.Danger" Visible>
-	<AlertMessage>Error!</AlertMessage>
-	<AlertDescription>
-		@Exception.Message
+@using MudBlazor
 
-		@if (Exception.StackTrace is not null)
-		{
-			<Button Size="Size.ExtraSmall"
-			        Color="Color.Light"
-			        Outline
-			        Clicked="@(() => expanded = !expanded)"
-			        Padding="Padding.Is0.OnY"
-			        Margin="Margin.Is1.FromStart">
-				@(expanded ? "Hide details" : "Show details")
-			</Button>
+<MudAlert Severity="Severity.Error">
+	<strong>Error!</strong> @Exception.Message
 
-			<Collapse @bind-Visible="expanded" Class="no-padding-collapse" Margin="Margin.Is2.FromTop">
-				<CollapseBody Padding="Padding.Is1"
-				              Shadow="Shadow.None"
-				              Background="Background.Transparent">
-					<Div>
-						<pre style="padding: 0">@ExtendedMessage</pre>
-					</Div>
+	@if (Exception.StackTrace is not null)
+	{
+		<MudButton Size="MudBlazor.Size.Small" Variant="MudBlazor.Variant.Outlined"
+		           aria-expanded="@(expanded ? "true" : "false")" OnClick="@(() => expanded = !expanded)">
+			@(expanded ? "Hide details" : "Show details")
+		</MudButton>
 
-					<Div Margin="Margin.Is2.FromTop">
-						Stack Trace:
-						<pre style="padding: 0">@Exception.StackTrace</pre>
-					</Div>
-				</CollapseBody>
-			</Collapse>
-		}
-
-	</AlertDescription>
-</Alert>
-
-<style>
-	.no-padding-collapse .card-content {
-		padding: 0 !important;
+		<MudCollapse Expanded="@expanded">
+			<pre class="mt-2">@ExtendedMessage</pre>
+			<p>Stack trace:</p>
+			<pre>@Exception.StackTrace</pre>
+		</MudCollapse>
 	}
-</style>
+</MudAlert>
 
 @code {
 

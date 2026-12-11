@@ -1,4 +1,5 @@
-﻿@inject IPackagesService PackagesService
+﻿@using MudBlazor
+@inject IPackagesService PackagesService
 @inject IAnalysisService AnalysisService
 @inject IAuthenticationService Auth
 @inject AlertService Alert
@@ -7,370 +8,339 @@
 
 @if (Version is null)
 {
-    <Paragraph TextColor="TextColor.Muted">
-        <em>Loading...</em>
-    </Paragraph>
+	<PackageHeader Package="@Package"/>
+	<MudAlert Severity="Severity.Info">
+		@(PackageVersions is { Count: > 0 } ? "No version is available to display." : "This package has no published versions.")
+	</MudAlert>
+	@if (ShowPackageAdminTools)
+	{
+		<PackageAdminToolbar Package="@Package"
+		                     Editing="@Editing"
+		                     OnDeleteClicked="OnDeleteClicked"
+		                     OnDiscontinueClicked="OnDiscontinueClicked"/>
+	}
 }
 else
 {
-    <Row>
-        <Column ColumnSize="ColumnSize.Is12.Is8.OnDesktop">
-            <PackageHeader Package="@Package" Version="@Version"/>
-
-            <Card Margin="Margin.Is3.FromTop">
-                <CardBody>
-                    <CardText>
-                        <Tabs SelectedTab="@_selectedTab" SelectedTabChanged="@OnSelectedTabChanged">
-                            <Items>
-                                <Tab Name="readme">Readme</Tab>
-                                <Tab Name="versions">Versions</Tab>
-                            </Items>
-                            <Content>
-                                <TabPanel Name="readme">
-                                    @if (Analysis?.ReadmeText is not null)
-                                    {
-                                        <Markdown Content="@Analysis.ReadmeText" BaseUrl="@Version.Pubspec?.Repository"/>
-                                    }
-                                    else if (Analysis?.ReadmeFound is false)
-                                    {
-                                        <Paragraph TextColor="TextColor.Muted">
-                                            <em>No README.md found.</em>
-                                        </Paragraph>
-                                    }
-                                    else if (IsMirrored != true)
-                                    {
-                                        <Paragraph TextColor="TextColor.Muted">
-                                            <em>README analysis pending</em>
-                                        </Paragraph>
-                                    }
-                                </TabPanel>
-                                <TabPanel Name="versions">
-                                    @if (PackageVersions is not null)
-                                    {
-                                        <Table>
-                                            <TableHeader>
-                                                <TableRow>
-                                                    <TableHeaderCell>Version</TableHeaderCell>
-                                                    <TableHeaderCell>Published At</TableHeaderCell>
-                                                    @if (!IsMirrored)
-                                                    {
-                                                        <TableHeaderCell>Badges</TableHeaderCell>
-                                                    }
-                                                    @if (ShowPackageAdminTools)
-                                                    {
-                                                        <TableHeaderCell>Actions</TableHeaderCell>
-                                                    }
-                                                </TableRow>
-                                            </TableHeader>
-                                            <TableBody>
-                                                @foreach (var version in PackageVersions.OrderByDescending(v => v.Published).Take(10))
-                                                {
-                                                    <TableRow>
-                                                        <TableRowCell>
-                                                            <NavLink href="@($"/packages/{Package?.Name}/versions/{TextGenerator.VersionToUrlSegment(version.Version)}")">
-                                                                <Code>@version.Version</Code>
-                                                            </NavLink>
-
-                                                            <ClickToCopyButton Content="@(PubspecVersionText(version.Version))"/>
-                                                        </TableRowCell>
-                                                        <TableRowCell>
-                                                            <Abbreviation Title="@version.Published.ToString()">@(version.Published.Humanize())</Abbreviation>
-                                                        </TableRowCell>
-                                                        @if (!IsMirrored)
-                                                        {
-                                                            <TableRowCell>
-                                                                <AnalysisBadges PackageDto="@Package" PackageVersionDto="@version" HideNonVersionSpecificBadges="@true"/>
-                                                            </TableRowCell>
-                                                        }
-                                                        @if (ShowPackageAdminTools)
-                                                        {
-                                                            <TableRowCell>
-                                                                <div style="display: flex; align-items: center; gap: 0.25rem">
-                                                                    @if (version.Retracted == false)
-                                                                    {
-                                                                        <Button Size="Size.Small" Color="Color.Warning" Clicked="() => OnRetractVersionClicked(version.Version)" Disabled="@Editing">Retract</Button>
-                                                                    }
-
-                                                                    <Button Size="Size.Small" Color="Color.Danger" Clicked="() => OnDeleteVersionClicked(version.Version)" Disabled="@Editing">Delete</Button>
-                                                                </div>
-                                                            </TableRowCell>
-                                                        }
-                                                    </TableRow>
-                                                }
-
-                                                @if (PackageVersions.Count > 10)
-                                                {
-                                                    <TableRow>
-                                                        <TableRowCell colspan="3" TextColor="TextColor.Muted">
-                                                            &hellip; and @(PackageVersions.Count - 10) older versions
-                                                        </TableRowCell>
-                                                    </TableRow>
-                                                }
-                                            </TableBody>
-                                        </Table>
-	                                }
-	                                else
-	                                {
-	                                    <Paragraph Margin="Margin.Is3.FromTop" TextColor="TextColor.Muted">
-                                            <em>No versions found.</em>
-                                        </Paragraph>
-	                                }
-                                </TabPanel>
-                            </Content>
-                        </Tabs>
-                    </CardText>
-                </CardBody>
-            </Card>
-        </Column>
-        <Column ColumnSize="ColumnSize.Is12.Is4.OnDesktop">
-            @if (ShowPackageAdminTools)
-            {
-                <Heading Size="HeadingSize.Is3">Package Admin Tools</Heading>
-
-                <PackageAdminToolbar
-                    Margin="Margin.Is3.OnY"
-                    Package="@Package"
-                    Editing="@Editing"
-                    OnDeleteClicked="OnDeleteClicked"
-                    OnDiscontinueClicked="OnDiscontinueClicked"/>
-            }
-
-            <Heading Size="HeadingSize.Is3">Description</Heading>
-
-            <Lead Margin="Margin.Is3.OnY">
-                @(Version.Pubspec.Description)
-            </Lead>
-
-            <Heading Size="HeadingSize.Is3">Dependencies</Heading>
-
-            @if (Version.Pubspec.Dependencies is null or { AdditionalData.Count: 0 })
-            {
-                <Paragraph Margin="Margin.Is3.OnY">
-                    <em>No dependencies.</em>
-                </Paragraph>
-            }
-            else
-            {
-                <Div Class="content">
-                    <UnorderedList Margin="Margin.Is3.OnY">
-                        <Repeater Items="Version.Pubspec.Dependencies.AdditionalData.Keys">
-                            <UnorderedListItem>
-                                <NavLink href="@TextGenerator.HrefToDependency(context)">@context</NavLink>
-                            </UnorderedListItem>
-                        </Repeater>
-                    </UnorderedList>
-                </Div>
-            }
-
-            <Heading Size="HeadingSize.Is3">Dev Dependencies</Heading>
-
-            @if (Version.Pubspec.DevDependencies is null or { AdditionalData.Count: 0 })
-            {
-                <Paragraph Margin="Margin.Is3.OnY">
-                    <em>No dev dependencies.</em>
-                </Paragraph>
-            }
-            else
-            {
-                <Div Class="content">
-                    <UnorderedList Margin="Margin.Is3.OnY">
-                        <Repeater Items="Version.Pubspec.DevDependencies.AdditionalData.Keys">
-                            <UnorderedListItem>
-                                <NavLink href="@TextGenerator.HrefToDependency(context)">@context</NavLink>
-                            </UnorderedListItem>
-                        </Repeater>
-                    </UnorderedList>
-                </Div>
-            }
-        </Column>
-    </Row>
+	<MudGrid Spacing="3">
+		<MudItem xs="12" md="8">
+			<MudStack Spacing="3">
+				<PackageHeader Package="@Package" Version="@Version"/>
+				<MudCard>
+					<MudCardContent>
+						<MudTabs Rounded="true" KeepPanelsAlive="true" TabPanelsClass="pt-4 overflow-x-auto">
+							<MudTabPanel Text="README">
+								@if (Analysis?.ReadmeText is not null)
+								{
+									<Markdown Content="@Analysis.ReadmeText" BaseUrl="@Version.Pubspec?.Repository"/>
+								}
+								else if (Analysis?.ReadmeFound is false)
+								{
+									<MudText><em>No README.md found.</em></MudText>
+								}
+								else if (!IsMirrored)
+								{
+									<MudText><em>README analysis pending</em></MudText>
+								}
+							</MudTabPanel>
+							<MudTabPanel Text="Versions">
+								@if (PackageVersions is not null)
+								{
+									<MudSimpleTable Dense="true" Hover="true" Style="overflow-x: auto;">
+										<thead>
+											<tr>
+												<th scope="col">Version</th>
+												<th scope="col">Published At</th>
+												@if (!IsMirrored)
+												{
+													<th scope="col">Badges</th>
+												}
+												@if (ShowPackageAdminTools)
+												{
+													<th scope="col">Actions</th>
+												}
+											</tr>
+										</thead>
+										<tbody>
+											@foreach (var version in PackageVersions.OrderByDescending(v => v.Published).Take(10))
+											{
+												<tr>
+													<th scope="row">
+														<NavLink href="@($"/packages/{Package?.Name}/versions/{TextGenerator.VersionToUrlSegment(version.Version)}")">
+															<code>@version.Version</code>
+														</NavLink>
+														<ClickToCopyButton Content="@(PubspecVersionText(version.Version))"/>
+													</th>
+													<td>
+														<abbr title="@version.Published.ToString()">@(version.Published.Humanize())</abbr>
+													</td>
+													@if (!IsMirrored)
+													{
+														<td>
+															<AnalysisBadges PackageDto="@Package" PackageVersionDto="@version" HideNonVersionSpecificBadges="@true"/>
+														</td>
+													}
+													@if (ShowPackageAdminTools)
+													{
+														<td>
+															<MudStack Row="true" Spacing="1">
+																@if (version.Retracted == false)
+																{
+																	<MudButton Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Warning"
+																	           OnClick="() => OnRetractVersionClicked(version.Version)" Disabled="@Editing">Retract</MudButton>
+																}
+																<MudButton Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Error"
+																           OnClick="() => OnDeleteVersionClicked(version.Version)" Disabled="@Editing">Delete</MudButton>
+															</MudStack>
+														</td>
+													}
+												</tr>
+											}
+											@if (PackageVersions.Count > 10)
+											{
+												<tr>
+													<td colspan="@(2 + (IsMirrored ? 0 : 1) + (ShowPackageAdminTools ? 1 : 0))">
+														&hellip; and @(PackageVersions.Count - 10) older versions
+													</td>
+												</tr>
+											}
+										</tbody>
+									</MudSimpleTable>
+								}
+								else
+								{
+									<MudText><em>No versions found.</em></MudText>
+								}
+							</MudTabPanel>
+						</MudTabs>
+					</MudCardContent>
+				</MudCard>
+			</MudStack>
+		</MudItem>
+		<MudItem xs="12" md="4">
+			<MudCard>
+				<MudCardContent>
+					<MudStack Spacing="2">
+						<MudText Typo="Typo.h6" HtmlTag="h2">Description</MudText>
+						<MudText>@Version.Pubspec.Description</MudText>
+						<MudText Typo="Typo.h6" HtmlTag="h2">Dependencies</MudText>
+						@if (Version.Pubspec.Dependencies is null or { AdditionalData.Count: 0 })
+						{
+							<MudText><em>No dependencies.</em></MudText>
+						}
+						else
+						{
+							<ul>
+								@foreach (var dependency in Version.Pubspec.Dependencies.AdditionalData.Keys)
+								{
+									<li><NavLink href="@TextGenerator.HrefToDependency(dependency)">@dependency</NavLink></li>
+								}
+							</ul>
+						}
+						<MudText Typo="Typo.h6" HtmlTag="h2">Dev Dependencies</MudText>
+						@if (Version.Pubspec.DevDependencies is null or { AdditionalData.Count: 0 })
+						{
+							<MudText><em>No dev dependencies.</em></MudText>
+						}
+						else
+						{
+							<ul>
+								@foreach (var dependency in Version.Pubspec.DevDependencies.AdditionalData.Keys)
+								{
+									<li><NavLink href="@TextGenerator.HrefToDependency(dependency)">@dependency</NavLink></li>
+								}
+							</ul>
+						}
+						@if (ShowPackageAdminTools)
+						{
+							<MudText Typo="Typo.h6" HtmlTag="h2">Package Admin Tools</MudText>
+							<PackageAdminToolbar Package="@Package"
+							                     Editing="@Editing"
+							                     OnDeleteClicked="OnDeleteClicked"
+							                     OnDiscontinueClicked="OnDiscontinueClicked"/>
+						}
+					</MudStack>
+				</MudCardContent>
+			</MudCard>
+		</MudItem>
+	</MudGrid>
 }
 
 @code {
 
-    [Parameter]
-    public PackageDto? Package { get; set; }
+	[Parameter]
+	public PackageDto? Package { get; set; }
 
-    [Parameter]
-    public PackageVersionDto? Version { get; set; }
+	[Parameter]
+	public PackageVersionDto? Version { get; set; }
 
-    [Parameter]
-    public EventCallback<string?> OnError { get; set; }
+	[Parameter]
+	public EventCallback<string?> OnError { get; set; }
 
-    [Parameter]
-    public EventCallback<string?> OnInfo { get; set; }
+	[Parameter]
+	public EventCallback<string?> OnInfo { get; set; }
 
-    [Parameter]
-    public bool Editing { get; set; }
+	[Parameter]
+	public bool Editing { get; set; }
 
-    [Parameter]
-    public EventCallback<bool> OnEditing { get; set; }
+	[Parameter]
+	public EventCallback<bool> OnEditing { get; set; }
 
-    [Parameter]
-    public EventCallback OnPackageChanged { get; set; }
+	[Parameter]
+	public EventCallback OnPackageChanged { get; set; }
 
-    private bool IsMirrored => Package?.Mirrored ?? false;
+	private bool IsMirrored => Package?.Mirrored ?? false;
 
-    private string PubspecVersionText(string version)
-    {
-        return Package?.Name is null
-            ? string.Empty
-            : TextGen.PubspecVersionText(Package.Name, version, IsMirrored);
-    }
+	private string PubspecVersionText(string version)
+	{
+		return Package?.Name is null
+			? string.Empty
+			: TextGen.PubspecVersionText(Package.Name, version, IsMirrored);
+	}
 
-    private PackageVersionAnalysisDto? Analysis { get; set; }
+	private PackageVersionAnalysisDto? Analysis { get; set; }
 
-    private bool ShowPackageAdminTools { get; set; }
+	private bool ShowPackageAdminTools { get; set; }
 
-    private List<PackageVersionDto>? PackageVersions => Package?.Versions;
+	private List<PackageVersionDto>? PackageVersions => Package?.Versions;
 
-    string _selectedTab = "readme";
+	protected override async Task OnInitializedAsync()
+	{
+		await base.OnInitializedAsync();
 
-    private Task OnSelectedTabChanged( string name )
-    {
-        _selectedTab = name;
+		if (Package is null)
+			return;
 
-        return Task.CompletedTask;
-    }
+		ShowPackageAdminTools = !IsMirrored && Package.Author?.UserName is { } username && await Auth.IsSelfAsync(username);
 
-    protected override async Task OnInitializedAsync()
-    {
-        await base.OnInitializedAsync();
+		if (Version is null)
+			return;
 
-        if (Package is null)
-            return;
+		try
+		{
+			Analysis = await AnalysisService.GetAnalysisForPackageVersionAsync(Version.Pubspec.Name, Version.Version, includeReadme: true);
+		}
+		catch (Exception)
+		{
+			// ignored
+		}
+	}
 
-        Version ??= Package.Latest;
-        if (Version is null)
-            return;
+	private async Task OnDiscontinueClicked()
+	{
+		if (Package is null) return;
 
-        ShowPackageAdminTools = !IsMirrored && await Auth.IsSelfAsync(Package.Author.UserName);
+		var replacement = await Alert.Prompt($"Are you sure you want to discontinue {Package.Name}? This change cannot be undone.\r\n\r\nYou can suggest a replacement package here:");
+		if (replacement is null)
+			return;
 
-        try
-        {
-            Analysis = await AnalysisService.GetAnalysisForPackageVersionAsync(Version.Pubspec.Name, Version.Version, includeReadme: true);
-        }
-        catch (Exception)
-        {
-            // ignored
-        }
-    }
+		await OnInfo.InvokeAsync(null);
+		await OnError.InvokeAsync(null);
+		await OnEditing.InvokeAsync(true);
 
-    private async Task OnDiscontinueClicked()
-    {
-        if (Package is null) return;
+		try
+		{
+			await PackagesService.DiscontinuePackageAsync(Package.Name, replacement);
 
-        var replacement = await Alert.Prompt($"Are you sure you want to discontinue {Package.Name}? This change cannot be undone.\r\n\r\nYou can suggest a replacement package here:");
-        if (replacement is null)
-            return;
+			await OnInfo.InvokeAsync($"Package {Package.Name} has been marked as discontinued.");
 
-        await OnInfo.InvokeAsync(null);
-        await OnError.InvokeAsync(null);
-        await OnEditing.InvokeAsync(true);
+			await OnPackageChanged.InvokeAsync();
+		}
+		catch (Exception e)
+		{
+			await OnError.InvokeAsync(e.Message);
+		}
+		finally
+		{
+			await OnEditing.InvokeAsync(false);
+		}
+	}
 
-        try
-        {
-            await PackagesService.DiscontinuePackageAsync(Package.Name, replacement);
+	private async Task OnDeleteClicked()
+	{
+		if (Package is null) return;
 
-            await OnInfo.InvokeAsync($"Package {Package.Name} has been marked as discontinued.");
+		var confirmed = await Alert.Confirm("Are you sure? All versions will be deleted and you can no longer 'pub get' it.");
+		if (!confirmed)
+			return;
 
-            await OnPackageChanged.InvokeAsync();
-        }
-        catch (Exception e)
-        {
-            await OnError.InvokeAsync(e.Message);
-        }
-        finally
-        {
-            await OnEditing.InvokeAsync(false);
-        }
-    }
+		await OnInfo.InvokeAsync(null);
+		await OnError.InvokeAsync(null);
+		await OnEditing.InvokeAsync(true);
 
-    private async Task OnDeleteClicked()
-    {
-        if (Package is null) return;
+		try
+		{
+			await PackagesService.DeletePackageAsync(Package.Name);
 
-        var confirmed = await Alert.Confirm("Are you sure? All versions will be deleted and you can no longer 'pub get' it.");
-        if (!confirmed)
-            return;
+			Nav.NavigateTo("/?message=package-deleted");
+		}
+		catch (Exception e)
+		{
+			await OnError.InvokeAsync(e.Message);
+		}
+		finally
+		{
+			await OnEditing.InvokeAsync(false);
+		}
+	}
 
-        await OnInfo.InvokeAsync(null);
-        await OnError.InvokeAsync(null);
-        await OnEditing.InvokeAsync(true);
+	private async Task OnDeleteVersionClicked(string version)
+	{
+		if (Package is null) return;
 
-        try
-        {
-            await PackagesService.DeletePackageAsync(Package.Name);
+		var confirmed = await Alert.Confirm($"Are you sure you want to delete {Package.Name}: {version}? This cannot be undone.");
+		if (!confirmed)
+			return;
 
-            Nav.NavigateTo("/?message=package-deleted");
-        }
-        catch (Exception e)
-        {
-            await OnError.InvokeAsync(e.Message);
-        }
-        finally
-        {
-            await OnEditing.InvokeAsync(false);
-        }
-    }
+		await OnInfo.InvokeAsync(null);
+		await OnError.InvokeAsync(null);
+		await OnEditing.InvokeAsync(true);
 
-    private async Task OnDeleteVersionClicked(string version)
-    {
-        if (Package is null) return;
+		try
+		{
+			await PackagesService.DeletePackageVersionAsync(Package.Name, version);
 
-        var confirmed = await Alert.Confirm($"Are you sure you want to delete {Package.Name}: {version}? This cannot be undone.");
-        if (!confirmed)
-            return;
+			await OnInfo.InvokeAsync($"Version {version} has been deleted.");
 
-        await OnInfo.InvokeAsync(null);
-        await OnError.InvokeAsync(null);
-        await OnEditing.InvokeAsync(true);
+			await OnPackageChanged.InvokeAsync();
+		}
+		catch (Exception e)
+		{
+			await OnError.InvokeAsync(e.Message);
+		}
+		finally
+		{
+			Editing = false;
+		}
+	}
 
-        try
-        {
-            await PackagesService.DeletePackageVersionAsync(Package.Name, version);
+	private async Task OnRetractVersionClicked(string version)
+	{
+		if (Package is null) return;
 
-            await OnInfo.InvokeAsync($"Version {version} has been deleted.");
+		var confirmed = await Alert.Confirm($"Are you sure you want to retract {Package.Name}: {version}? This cannot be undone.");
+		if (!confirmed)
+			return;
 
-            await OnPackageChanged.InvokeAsync();
-        }
-        catch (Exception e)
-        {
-            await OnError.InvokeAsync(e.Message);
-        }
-        finally
-        {
-            Editing = false;
-        }
-    }
+		await OnInfo.InvokeAsync(null);
+		await OnError.InvokeAsync(null);
+		await OnEditing.InvokeAsync(true);
 
-    private async Task OnRetractVersionClicked(string version)
-    {
-        if (Package is null) return;
+		try
+		{
+			await PackagesService.RetractPackageVersionAsync(Package.Name, version);
 
-        var confirmed = await Alert.Confirm($"Are you sure you want to retract {Package.Name}: {version}? This cannot be undone.");
-        if (!confirmed)
-            return;
+			await OnInfo.InvokeAsync($"Package version {version} has been marked as retracted.");
 
-        await OnInfo.InvokeAsync(null);
-        await OnError.InvokeAsync(null);
-        await OnEditing.InvokeAsync(true);
-
-        try
-        {
-            await PackagesService.RetractPackageVersionAsync(Package.Name, version);
-
-            await OnInfo.InvokeAsync($"Package version {version} has been marked as retracted.");
-
-            await OnPackageChanged.InvokeAsync();
-        }
-        catch (Exception e)
-        {
-            await OnError.InvokeAsync(e.Message);
-        }
-        finally
-        {
-            await OnEditing.InvokeAsync(false);
-        }
-    }
+			await OnPackageChanged.InvokeAsync();
+		}
+		catch (Exception e)
+		{
+			await OnError.InvokeAsync(e.Message);
+		}
+		finally
+		{
+			await OnEditing.InvokeAsync(false);
+		}
+	}
 }

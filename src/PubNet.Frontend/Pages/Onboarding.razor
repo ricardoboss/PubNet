@@ -1,4 +1,5 @@
 @page "/onboarding"
+@using MudBlazor
 @inject IOnboardingService OnboardingApi
 @inject OnboardingService OnboardingStatus
 @inject IAuthenticationService Auth
@@ -7,30 +8,30 @@
 
 <PageTitle>Set up PubNet</PageTitle>
 
-@if (_pending is null)
-{
-	<p>
-		<em>Please wait...</em>
-	</p>
-}
-else if (!_pending.Value)
-{
-	<Heading Size="HeadingSize.Is1">Already set up</Heading>
-
-	<p>This instance has already been set up. <NavLink href="/authenticate">Log in</NavLink> to continue.</p>
-}
-else
-{
-	<Heading Size="HeadingSize.Is1">Welcome to PubNet!</Heading>
-
-	<Alert Color="Color.Info" Visible>
-		<strong>Nobody administers this instance yet.</strong>
-		Create the admin account below to finish the setup.
-	</Alert>
-
-	<RegisterForm Model="Request" OnValidSubmit="SubmitAsync" SubmitLabel="Finish setup"
-	              Submitting="_submitting" Error="@Error"/>
-}
+<MudContainer MaxWidth="MudBlazor.MaxWidth.Small" Class="py-4">
+	<MudCard>
+		<MudCardContent>
+			<MudStack Spacing="2">
+				@if (_pending is null)
+				{
+					<MudText role="status">Checking setup…</MudText>
+				}
+				else if (!_pending.Value)
+				{
+					<MudText Typo="Typo.h4" HtmlTag="h1">Already set up</MudText>
+					<MudText>This instance has already been set up. <NavLink href="/authenticate">Log in</NavLink> to continue.</MudText>
+				}
+				else
+				{
+					<MudText Typo="Typo.h4" HtmlTag="h1">Set up PubNet</MudText>
+					<MudText>Create the administrator account for this instance.</MudText>
+					<RegisterForm Model="Request" OnValidSubmit="SubmitAsync" SubmitLabel="Finish setup"
+					              Submitting="_submitting" Error="@Error"/>
+				}
+			</MudStack>
+		</MudCardContent>
+	</MudCard>
+</MudContainer>
 
 @code {
 

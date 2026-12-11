@@ -1,0 +1,14 @@
+.copy-code {
+    color: var(--mud-palette-primary);
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    text-align: inherit;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.copy-code:hover {
+    text-decoration: underline;
+}

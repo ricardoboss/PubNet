@@ -5,8 +5,6 @@
 	</PropertyGroup>
 	<ItemGroup>
 		<PackageVersion Include="Blazored.LocalStorage" Version="4.5.0"/>
-		<PackageVersion Include="Blazorise.Bulma" Version="2.4.4"/>
-		<PackageVersion Include="Blazorise.Icons.FontAwesome" Version="2.4.4"/>
 		<PackageVersion Include="CliWrap" Version="3.10.5"/>
 		<PackageVersion Include="coverlet.collector" Version="10.1.1"/>
 		<PackageVersion Include="Humanizer" Version="3.0.10"/>
@@ -43,11 +41,13 @@
 		<PackageVersion Include="Microsoft.OpenApi" Version="3.11.0"/>
 		<PackageVersion Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="10.0.3"/>
 		<PackageVersion Include="Moq" Version="4.21.0"/>
+		<PackageVersion Include="MudBlazor" Version="9.15.0"/>
 		<PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3"/>
 		<PackageVersion Include="NuGet.Packaging" Version="8.0.0"/>
 		<PackageVersion Include="NUnit" Version="5.0.0"/>
 		<PackageVersion Include="NUnit.Analyzers" Version="4.15.0"/>
 		<PackageVersion Include="NUnit3TestAdapter" Version="6.3.1"/>
+		<PackageVersion Include="Rive.Blazor.Wasm" Version="1.0.1"/>
 		<PackageVersion Include="Scalar.AspNetCore" Version="2.20.0"/>
 		<PackageVersion Include="Scrutor" Version="7.0.0"/>
 		<PackageVersion Include="Semver" Version="3.0.0"/>

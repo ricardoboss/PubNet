@@ -1,57 +1,60 @@
 ﻿@page "/browse/authors"
+@using MudBlazor
+@inherits CatalogPage
 @inject IAuthorService AuthorService
 
-<PageTitle>Authors</PageTitle>
+<PageTitle>Authors | PubNet</PageTitle>
 
-@if (_authors == null)
-{
-	<Paragraph>
-		<em>Loading...</em>
-	</Paragraph>
-}
-else
-{
-	<Table>
-		<TableHeader>
-			<TableRow>
-				<TableHeaderCell>Username</TableHeaderCell>
-				<TableHeaderCell>Name</TableHeaderCell>
-				<TableHeaderCell># of packages</TableHeaderCell>
-				<TableHeaderCell>Joined</TableHeaderCell>
-			</TableRow>
-		</TableHeader>
-		<TableBody>
-		@if (!(_authors.Authors?.Any() ?? false))
-		{
-			<TableRow>
-				<TableRowCell colspan="4" TextAlignment="TextAlignment.Center">
-					<strong>No authors found.</strong>
-				</TableRowCell>
-			</TableRow>
-		}
-		else
-		{
-			<Repeater Items="_authors.Authors.OrderByDescending(a => a.UserName)">
-				<TableRow>
-					<TableRowCell>
-						<NavLink href="@("/authors/" + context.UserName)">@context.UserName</NavLink>
-					</TableRowCell>
-					<TableRowCell>@context.Name</TableRowCell>
-					<TableRowCell>@context.NumPackagesUploaded</TableRowCell>
-					<TableRowCell>
-						<Abbreviation Title="@(context.Joined.ToString())">@context.Joined.Humanize()</Abbreviation>
-					</TableRowCell>
-				</TableRow>
-			</Repeater>
-		}
-		</TableBody>
-	</Table>
-}
+<MudStack Spacing="3">
+	<MudText Typo="Typo.h4" HtmlTag="h1">Authors</MudText>
+	@if (LoadFailed)
+	{
+		<MudAlert Severity="Severity.Error">Couldn't load authors. Refresh the page to try again.</MudAlert>
+	}
+	else if (_authors is null)
+	{
+		<MudStack Row="true" AlignItems="MudBlazor.AlignItems.Center" role="status">
+			<MudProgressCircular Indeterminate="true" Size="MudBlazor.Size.Small" aria-hidden="true"/>
+			<MudText>Loading authors…</MudText>
+		</MudStack>
+	}
+	else
+	{
+		<MudSimpleTable Dense="true" Hover="true" Style="overflow-x: auto;">
+			<thead>
+				<tr>
+					<th scope="col">Username</th>
+					<th scope="col">Name</th>
+					<th scope="col">Packages</th>
+					<th scope="col">Joined</th>
+				</tr>
+			</thead>
+			<tbody>
+				@if (_authors.Authors is { } authors && authors.Any())
+				{
+					@foreach (var author in authors.OrderByDescending(a => a.UserName))
+					{
+						<tr>
+							<th scope="row"><NavLink href="@("/authors/" + author.UserName)">@author.UserName</NavLink></th>
+							<td>@author.Name</td>
+							<td>@author.NumPackagesUploaded</td>
+							<td><abbr title="@author.Joined.ToString()">@author.Joined.Humanize()</abbr></td>
+						</tr>
+					}
+				}
+				else
+				{
+					<tr><td colspan="4">No authors found.</td></tr>
+				}
+			</tbody>
+		</MudSimpleTable>
+	}
+</MudStack>
 
 @code {
 	private AuthorsResponseDto? _authors;
 
-	protected override async Task OnParametersSetAsync()
+	protected override async Task LoadCatalogAsync()
 	{
 		_authors = await AuthorService.GetAuthorsAsync();
 	}

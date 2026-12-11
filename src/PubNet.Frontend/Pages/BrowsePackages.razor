@@ -1,26 +1,36 @@
 ﻿@page "/browse"
 @page "/browse/packages"
+@using MudBlazor
+@inherits CatalogPage
 @inject IPackagesService PackagesService
 
-<PageTitle>Packages</PageTitle>
+<PageTitle>Packages | PubNet</PageTitle>
 
-@if (_response == null)
-{
-	<Paragraph>
-		<em>Loading...</em>
-	</Paragraph>
-}
-else
-{
-	<PackagesList Packages="Packages" ShowAuthor="@true" />
-}
+<MudStack Spacing="3">
+	<MudText Typo="Typo.h4" HtmlTag="h1">Packages</MudText>
+	@if (LoadFailed)
+	{
+		<MudAlert Severity="Severity.Error">Couldn't load packages. Refresh the page to try again.</MudAlert>
+	}
+	else if (_response is null)
+	{
+		<MudStack Row="true" AlignItems="MudBlazor.AlignItems.Center" role="status">
+			<MudProgressCircular Indeterminate="true" Size="MudBlazor.Size.Small" aria-hidden="true"/>
+			<MudText>Loading packages…</MudText>
+		</MudStack>
+	}
+	else
+	{
+		<PackagesList Packages="Packages" ShowAuthor="@true"/>
+	}
+</MudStack>
 
 @code {
 	private SearchPackagesResponseDto? _response;
 
 	private IEnumerable<SearchResultPackageDto>? Packages => _response?.Packages;
 
-	protected override async Task OnParametersSetAsync()
+	protected override async Task LoadCatalogAsync()
 	{
 		_response = await PackagesService.SearchPackagesAsync();
 	}

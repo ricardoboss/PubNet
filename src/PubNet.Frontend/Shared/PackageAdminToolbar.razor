@@ -1,12 +1,12 @@
-﻿@inherits BaseComponent
+﻿@using MudBlazor
 
-<div style="display: flex; align-items: center; gap: 0.25rem" class="@ClassNames">
+<div class="d-flex flex-wrap align-center gap-1">
 	@if (!IsDiscontinued)
 	{
-		<Button Size="Size.Small" Color="Color.Warning" Clicked="OnDiscontinueClicked" Disabled="@Editing">Discontinue</Button>
+		<MudButton Variant="MudBlazor.Variant.Outlined" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Warning" OnClick="OnDiscontinueClicked" Disabled="@Editing">Discontinue</MudButton>
 	}
 
-	<Button Size="Size.Small" Color="Color.Danger" Clicked="OnDeleteClicked" Disabled="@Editing">Delete</Button>
+	<MudButton Variant="MudBlazor.Variant.Outlined" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Error" OnClick="OnDeleteClicked" Disabled="@Editing">Delete</MudButton>
 </div>
 
 @code {

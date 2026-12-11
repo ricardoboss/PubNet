@@ -1,0 +1,13 @@
+.pubnet-shell {
+    display: flex;
+    flex-direction: column;
+    /* Use vh as a fallback for browsers that do not support dvh. */
+    min-block-size: 100vh;
+    min-block-size: 100dvh;
+}
+
+.pubnet-content {
+    flex: 1;
+    min-inline-size: 0;
+    padding: clamp(1rem, 3vw, 2rem);
+}

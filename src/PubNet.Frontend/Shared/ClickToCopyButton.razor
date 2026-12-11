@@ -1,18 +1,15 @@
+@using MudBlazor
 @inject ClipboardService Clipboard
 
-<Tooltip Text="@Tooltip" Placement="TooltipPlacement.Right">
-    <Button Clicked="() => Clipboard.WriteText(Content ?? string.Empty)" Size="Size.ExtraSmall" Padding="Padding.Is1.OnY.Is2.OnX">
-        @* ReSharper disable once Asp.Entity *@
-        &boxbox;
-    </Button>
-</Tooltip>
+<MudTooltip Text="@Tooltip">
+	<MudIconButton Icon="@Icons.Material.Outlined.ContentCopy" Size="MudBlazor.Size.Small"
+	               aria-label="Copy to clipboard" OnClick="@(() => Clipboard.WriteText(Content ?? string.Empty))"/>
+</MudTooltip>
 
 @code {
+	[Parameter]
+	public string? Content { get; set; }
 
-    [Parameter]
-    public string? Content { get; set; }
-
-    [Parameter]
-    public string? Tooltip { get; set; } = "Click to copy";
-
+	[Parameter]
+	public string? Tooltip { get; set; } = "Click to copy";
 }

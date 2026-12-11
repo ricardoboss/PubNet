@@ -1,13 +1,14 @@
-﻿<Divider Margin="Margin.Is0.FromTop" />
+﻿<MudBlazor.MudDivider/>
 
-<Row>
-	<Column ColumnSize="ColumnSize.Is12" Padding="Padding.Is5.OnX">
-		<Heading Size="HeadingSize.Is5">PubNet</Heading>
-
-		<Paragraph TextColor="TextColor.Muted">
-			Private dart package hosting.<br/>
-			Made by <NavLink Href="https://ricardoboss.de">Ricardo boss</NavLink>.<br/>
-			Source on <NavLink Href="https://github.com/ricardoboss/PubNet.git" Target="_blank">GitHub</NavLink>.<br/>
-		</Paragraph>
-	</Column>
-</Row>
+<div class="pubnet-footer">
+	<div>
+		<NavLink Href="/about"><strong>PubNet</strong></NavLink>
+		<p>Private Dart package hosting.</p>
+	</div>
+	<nav aria-label="Resources">
+		<a href="https://github.com/ricardoboss/PubNet" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
+		<a href="https://github.com/ricardoboss/PubNet/contributors" target="_blank" rel="noopener noreferrer">Contributors</a>
+		<a href="https://github.com/ricardoboss/PubNet/issues/new/choose" target="_blank" rel="noopener noreferrer">Report an issue</a>
+	</nav>
+	<p>Made by <a href="https://ricardoboss.de">Ricardo Boss</a>.</p>
+</div>

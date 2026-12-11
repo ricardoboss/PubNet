@@ -1,47 +1,52 @@
 @page "/authenticate"
+@using MudBlazor
 @inject IAuthenticationService Auth
 @inject OnboardingService Onboarding
 @inject NavigationManager Nav
 
-@if (MessageBoxContent is not null)
-{
-	<Alert Color="Color.Warning" Dismisable Visible>
-		@MessageBoxContent
-	</Alert>
-}
+<PageTitle>Log in | PubNet</PageTitle>
 
-<Heading Size="HeadingSize.Is1">Login</Heading>
+<MudContainer MaxWidth="MudBlazor.MaxWidth.Small" Class="py-4">
+	<MudStack Spacing="4">
+		<MudCard>
+			<MudCardContent>
+				<MudStack Spacing="2">
+					<MudText Typo="Typo.h4" HtmlTag="h1">Log in</MudText>
+					@if (MessageBoxContent is not null)
+					{
+						<MudAlert Severity="Severity.Warning" Dense="true">@MessageBoxContent</MudAlert>
+					}
+					<LoginForm/>
+				</MudStack>
+			</MudCardContent>
+		</MudCard>
 
-<LoginForm/>
-
-<Divider/>
-
-@if (Error is not null)
-{
-	<ExceptionBox Exception="Error"/>
-}
-else
-{
-	switch (ShowRegistration)
-	{
-		case true:
-			<Heading Size="HeadingSize.Is1">Register</Heading>
-
-			<RegisterForm Model="_registration" OnValidSubmit="RegisterAsync" Submitting="_registering"
-			              Error="@_registerError" Success="@_registerSuccess"/>
-			break;
-		case null:
-			<p>
-				Checking if registrations are enabled...
-			</p>
-			break;
-		case false:
-			<p>
-				Registrations are currently disabled.
-			</p>
-			break;
-	}
-}
+		@if (Error is not null)
+		{
+			<ExceptionBox Exception="Error"/>
+		}
+		else if (ShowRegistration is true)
+		{
+			<MudCard>
+				<MudCardContent>
+					<MudStack Spacing="2">
+						<MudText Typo="Typo.h5" HtmlTag="h2">Register</MudText>
+						<RegisterForm Model="_registration" OnValidSubmit="RegisterAsync" Submitting="_registering"
+						              Error="@_registerError" Success="@_registerSuccess"/>
+					</MudStack>
+				</MudCardContent>
+			</MudCard>
+		}
+		else if (ShowRegistration is null)
+		{
+			<MudText role="status">Checking if registrations are enabled…</MudText>
+		}
+		else
+		{
+			<MudText>Registrations are currently disabled.</MudText>
+		}
+	</MudStack>
+</MudContainer>
 
 @code {
 

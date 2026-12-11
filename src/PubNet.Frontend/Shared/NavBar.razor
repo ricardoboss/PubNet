@@ -1,63 +1,35 @@
 ﻿@inject IAuthenticationService Auth
 @inject NavigationManager Nav
 
-<Bar Mode="BarMode.Horizontal" Shadow="Shadow.Small" CollapseMode="BarCollapseMode.Hide" Display="Display.Flex" Flex="Flex.AlignItems.Stretch">
-	<BarBrand>
-		<BarItem>
-			<BarLink To="/">
-				<strong>PubNet</strong>
-			</BarLink>
-		</BarItem>
-	</BarBrand>
-	<BarMenu Display="Display.Flex" Flex="Flex.AlignItems.Stretch.Grow.Is1.Shrink.Is0" Shadow="Shadow.Remove">
-		<BarStart Display="Display.Flex" Flex="Flex.AlignItems.Stretch.JustifyContent.Start" Margin="Margin.IsAuto.FromEnd">
-			<BarItem>
-				<BarLink To="/browse/packages">
-					<BarIcon IconName="IconName.List" Margin="Margin.Is2.FromEnd"/>
-					Packages
-				</BarLink>
-			</BarItem>
-			<BarItem>
-				<BarLink To="/browse/authors">
-					<BarIcon IconName="IconName.Users" Margin="Margin.Is2.FromEnd"/>
-					Authors
-				</BarLink>
-			</BarItem>
-		</BarStart>
-		<BarEnd Display="Display.Flex" Flex="Flex.AlignItems.Stretch.JustifyContent.Start">
-			@switch (Authenticated)
-			{
-				case true:
-					<BarItem>
-						<BarLink To="@("/authors/" + UserName)">
-							<BarIcon IconName="IconName.UserCircle" Margin="Margin.Is2.FromEnd"/>
-							@UserName
-						</BarLink>
-					</BarItem>
-					<BarItem>
-						<BarLink To="/logout">
-							<BarIcon IconName="IconName.Unlock" Margin="Margin.Is2.FromEnd"/>
-							Logout
-						</BarLink>
-					</BarItem>
-					break;
-				case false:
-					<BarItem>
-						<BarLink To="/authenticate">
-							<BarIcon IconName="IconName.Key" Margin="Margin.Is2.FromEnd"/>
-							Authenticate
-						</BarLink>
-					</BarItem>
-					break;
-				default:
-					<BarItem>
-						<em>Please wait...</em>
-					</BarItem>
-					break;
-			}
-		</BarEnd>
-	</BarMenu>
-</Bar>
+<div class="pubnet-header">
+	<MudBlazor.MudAppBar Dense="true" Elevation="0" Fixed="false">
+		<div class="pubnet-nav">
+			<NavLink Href="/" Match="NavLinkMatch.All" class="pubnet-brand">
+				<img src="assets/pubnet/logo.40x40.png" width="32" height="32" alt=""/>
+				<span>PubNet</span>
+			</NavLink>
+			<nav aria-label="Browse" class="pubnet-browse">
+				<NavLink Href="/browse/packages">Packages</NavLink>
+				<NavLink Href="/browse/authors">Authors</NavLink>
+			</nav>
+			<nav aria-label="Account" class="pubnet-account">
+				@switch (Authenticated)
+				{
+					case true:
+						<NavLink Href="@("/authors/" + UserName)" title="@UserName" class="pubnet-account-name">@UserName</NavLink>
+						<NavLink Href="/logout">Logout</NavLink>
+						break;
+					case false:
+						<NavLink Href="/authenticate">Authenticate</NavLink>
+						break;
+					default:
+						<span role="status">Please wait…</span>
+						break;
+				}
+			</nav>
+		</div>
+	</MudBlazor.MudAppBar>
+</div>
 
 @code {
 

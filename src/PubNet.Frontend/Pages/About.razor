@@ -1,0 +1,38 @@
+@page "/about"
+@using System.Reflection
+@using MudBlazor
+
+<PageTitle>About | PubNet</PageTitle>
+
+<MudContainer MaxWidth="MudBlazor.MaxWidth.Small" Class="py-6">
+	<MudCard>
+		<MudCardContent>
+			<MudStack AlignItems="MudBlazor.AlignItems.Center">
+				<PubNetLogo/>
+				<MudText Typo="Typo.h4" HtmlTag="h1">PubNet</MudText>
+				<MudText>Version: @_version</MudText>
+				@if (_commit is { } commit)
+				{
+					<MudText>
+						Commit: <a href="@($"https://github.com/ricardoboss/PubNet/commit/{commit}")" target="_blank" rel="noopener noreferrer">@(commit[..7])</a>
+					</MudText>
+				}
+			</MudStack>
+		</MudCardContent>
+	</MudCard>
+</MudContainer>
+
+@code {
+
+	private static readonly string[] _buildInfo =
+		(typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "Unknown")
+		.Split('+', 2);
+
+	private static readonly string _version = _buildInfo[0];
+
+	private static readonly string? _commit = _buildInfo.Length == 2 &&
+		_buildInfo[1].Length == 40 && _buildInfo[1].All(Uri.IsHexDigit)
+			? _buildInfo[1]
+			: null;
+
+}

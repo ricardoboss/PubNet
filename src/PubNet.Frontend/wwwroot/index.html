@@ -9,23 +9,55 @@
 
     <base href="/"/>
 
+    <style>
+        /* Apply the app font before the stylesheets and Blazor load. */
+        :root {
+            --pubnet-font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-family: var(--pubnet-font-family);
+            color-scheme: light dark;
+            --pubnet-page-background: #fff;
+            --pubnet-page-text: #111;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --pubnet-page-background: #000;
+                --pubnet-page-text: #fff;
+            }
+        }
+
+        html, html body {
+            background-color: var(--pubnet-page-background);
+            color: var(--pubnet-page-text);
+        }
+
+        body {
+            margin: 0;
+            font-family: var(--mud-typography-default-family, var(--pubnet-font-family));
+        }
+
+        button, input, select, textarea {
+            font-family: inherit;
+        }
+    </style>
+
     <link href="css/app.css" rel="stylesheet"/>
-    <link href="favicon.png" rel="icon" type="image/png"/>
+    <link href="assets/pubnet/logo.40x40.png" rel="icon" type="image/png" sizes="40x40"/>
+    <link href="assets/pubnet/logo.196x196.png" rel="icon" type="image/png" sizes="196x196"/>
     <link href="PubNet.Frontend.styles.css" rel="stylesheet"/>
 
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.1/css/bulma.min.css"/>
-    <link href="_content/Blazorise.Icons.FontAwesome/v6/css/all.min.css" rel="stylesheet">
-    <link href="_content/Blazorise/blazorise.css?v=1.8.9.0" rel="stylesheet"/>
-    <link href="_content/Blazorise.Bulma/blazorise.bulma.css?v=1.8.9.0" rel="stylesheet"/>
+    <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet"/>
 </head>
 
 <body>
 <div id="app">
-    <svg class="loading-progress">
-        <circle cx="50%" cy="50%" r="40%"/>
-        <circle cx="50%" cy="50%" r="40%"/>
-    </svg>
-    <div class="loading-progress-text"></div>
+    <div class="pubnet-startup" role="status">
+        <video id="pubnet-startup-logo" width="100" height="100" autoplay muted loop playsinline
+               poster="assets/pubnet/logo.196x196.png" aria-hidden="true">
+            <img src="assets/pubnet/logo.196x196.png" width="100" height="100" alt=""/>
+        </video>
+        <span>Loading PubNet…</span>
+    </div>
 </div>
 
 <div id="blazor-error-ui">
@@ -42,10 +74,13 @@
         return result;
     };
 
-    Utils.reloadTooltips = function () {
-        [...document.querySelectorAll('[data-bs-toggle="tooltip"]')].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl));
+    Utils.prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!Utils.prefersReducedMotion()) {
+        document.getElementById('pubnet-startup-logo').src = 'assets/pubnet/logo-bounce.100x100.webm';
     }
 </script>
+<script src="_content/MudBlazor/MudBlazor.min.js"></script>
 <script src="_framework/blazor.webassembly.js"></script>
 </body>
 

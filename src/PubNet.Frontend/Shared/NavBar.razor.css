@@ -1,0 +1,74 @@
+.pubnet-header {
+    border-block-end: 1px solid var(--mud-palette-divider);
+}
+
+.pubnet-header ::deep .mud-toolbar {
+    height: auto;
+    min-block-size: 3rem;
+    padding-inline: clamp(1rem, 3vw, 2rem);
+}
+
+.pubnet-nav {
+    display: grid;
+    grid-template-columns: max-content max-content minmax(0, 1fr);
+    align-items: center;
+    gap: 0.125rem clamp(0.75rem, 3vw, 2rem);
+    inline-size: 100%;
+}
+
+.pubnet-browse,
+.pubnet-account {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.5rem, 2vw, 1rem);
+    min-inline-size: 0;
+    min-block-size: 2.75rem;
+}
+
+.pubnet-account {
+    justify-content: flex-end;
+}
+
+.pubnet-nav ::deep a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    color: inherit;
+    text-underline-offset: 0.25em;
+}
+
+.pubnet-nav ::deep a:hover,
+.pubnet-nav ::deep a:focus-visible,
+.pubnet-nav ::deep nav a.active {
+    text-decoration: underline;
+}
+
+.pubnet-nav ::deep .pubnet-brand {
+    gap: 0.5rem;
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.pubnet-nav ::deep .pubnet-account-name {
+    display: block;
+    overflow: hidden;
+    line-height: 2.75rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 40rem) {
+    .pubnet-nav {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .pubnet-browse {
+        grid-row: 2;
+        grid-column: 1 / -1;
+    }
+
+    .pubnet-account {
+        grid-row: 1;
+        grid-column: 2;
+    }
+}

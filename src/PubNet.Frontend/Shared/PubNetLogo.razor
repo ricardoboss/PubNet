@@ -1,0 +1,40 @@
+@using Rive.Blazor.Wasm
+@inject IJSRuntime JS
+
+<div aria-hidden="true" style="width: 196px; height: 196px;">
+	@if (_animate)
+	{
+		<RivePlayer File="assets/pubnet/logo.riv" Width="196" Height="196" Autoplay StateMachines="State Machine"/>
+	}
+	else
+	{
+		<img src="assets/pubnet/logo.196x196.png" width="196" height="196" alt=""/>
+	}
+</div>
+
+@code {
+
+	private bool _animate;
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (!firstRender)
+		{
+			return;
+		}
+
+		try
+		{
+			_animate = !await JS.InvokeAsync<bool>("Utils.prefersReducedMotion");
+			if (_animate)
+			{
+				StateHasChanged();
+			}
+		}
+		catch (JSException)
+		{
+			// The static logo remains visible if the browser cannot check its preference.
+		}
+	}
+
+}

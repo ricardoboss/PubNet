@@ -2,21 +2,37 @@
 @inject OnboardingService Onboarding
 @inject NavigationManager Nav
 
-<Layout Style="height: auto">
-	<LayoutHeader>
-		<NavBar />
-	</LayoutHeader>
-	<LayoutContent Padding="Padding.Is4" Style="min-height: calc(100vh - 3rem)">
+<MudBlazor.MudThemeProvider @ref="_themeProvider" @bind-IsDarkMode="_isDarkMode"
+                           Theme="@PubNet.Frontend.Style.PubNetTheme.Default"/>
+<MudBlazor.MudPopoverProvider/>
+<MudBlazor.MudDialogProvider/>
+<MudBlazor.MudSnackbarProvider/>
+
+<div class="pubnet-shell">
+	<NavBar/>
+	<main id="main-content" class="pubnet-content">
 		@Body
-	</LayoutContent>
-	<LayoutFooter>
-		<FooterBar />
-	</LayoutFooter>
-</Layout>
+	</main>
+</div>
+<footer>
+	<FooterBar/>
+</footer>
 
 @code {
 
 	private const string OnboardingPath = "/onboarding";
+
+	private MudBlazor.MudThemeProvider? _themeProvider;
+	private bool _isDarkMode;
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (firstRender && _themeProvider is not null)
+		{
+			_isDarkMode = await _themeProvider.GetSystemDarkModeAsync();
+			StateHasChanged();
+		}
+	}
 
 	/// <inheritdoc />
 	protected override async Task OnInitializedAsync()
