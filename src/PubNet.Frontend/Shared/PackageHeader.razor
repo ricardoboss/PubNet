@@ -1,14 +1,15 @@
-﻿@inject TextGenerator TextGen
+﻿@using MudBlazor
+@inject TextGenerator TextGen
 
 <PageTitle>@Title</PageTitle>
 
-<Card>
-	<CardBody>
-		<CardTitle>
-			<Heading Size="HeadingSize.Is1">
+<MudCard>
+	<MudCardContent>
+		<MudStack Spacing="2">
+			<MudText Typo="Typo.h4" HtmlTag="h1">
 				@if (Version is null)
 				{
-					<Code>@Title</Code>
+					<code>@Title</code>
 				}
 				else
 				{
@@ -16,31 +17,26 @@
 						@Title
 					</ClickToCopyCode>
 				}
-			</Heading>
-		</CardTitle>
-
-		<CardText TextColor="TextColor.Muted">
+			</MudText>
 			@if (Package is null)
 			{
-				<em>Loading...</em>
+				<MudText><em>Loading…</em></MudText>
 			}
 			else
 			{
-				<Span>
+				<MudText Typo="Typo.subtitle1">
 					Published by <AuthorLink Username="@AuthorUserName"/>
-				</Span>
-
-				@if (Version is not null)
-				{
-					@:&nbsp;
-					<Abbreviation Title="@Version.Published.ToString()">@(Version.Published.Humanize())</Abbreviation>
-				}
+					@if (Version is not null)
+					{
+						@:&nbsp;
+						<abbr title="@Version.Published.ToString()">@(Version.Published.Humanize())</abbr>
+					}
+				</MudText>
 			}
-
-			<AnalysisBadges Margin="Margin.Is3.FromTop" PackageDto="@Package" PackageVersionDto="@Version"/>
-		</CardText>
-	</CardBody>
-</Card>
+			<AnalysisBadges PackageDto="@Package" PackageVersionDto="@Version"/>
+		</MudStack>
+	</MudCardContent>
+</MudCard>
 
 @code {
 	[Parameter]

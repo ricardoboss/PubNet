@@ -3,42 +3,45 @@
 @page "/package/{PackageName}/version/{PackageVersionUrl}"
 @page "/packages/{PackageName}/versions/{PackageVersionUrl}"
 
+@using MudBlazor
 @inject IPackagesService PackagesService
 @inject IAnalysisService AnalysisService
 @inject ILogger<Package> Logger
 
-@if (Error is not null)
-{
-	<div class="alert alert-danger">
-		<strong>Whoops!</strong> @Error
-	</div>
-
-	@if (ShowUpstreamLink)
+<MudStack Spacing="3">
+	@if (PackageModel is not null)
 	{
-		<p>
-			Maybe you can find this package at pub.dev instead: <a href="@("https://pub.dev/packages/" + PackageName)">pub.dev/packages/@PackageName</a>
-		</p>
+		<PackageVersionOverview
+			Package="@PackageModel"
+			Version="@PackageVersionModel"
+			OnError="e => Error = e"
+			OnInfo="i => Info = i"
+			OnEditing="e => Editing = e"
+			Editing="@Editing"
+			OnPackageChanged="ReloadPackage"/>
 	}
-}
 
-@if (Info is not null)
-{
-	<div class="alert alert-info">
-		@Info
+	<div aria-live="polite">
+		@if (Error is not null)
+		{
+			<MudAlert Severity="Severity.Error">
+				<strong>Whoops!</strong> @Error
+			</MudAlert>
+
+			@if (ShowUpstreamLink)
+			{
+				<MudText>
+					Maybe you can find this package at pub.dev instead: <a href="@("https://pub.dev/packages/" + PackageName)">pub.dev/packages/@PackageName</a>
+				</MudText>
+			}
+		}
+
+		@if (Info is not null)
+		{
+			<MudAlert Severity="Severity.Info">@Info</MudAlert>
+		}
 	</div>
-}
-
-@if (PackageModel is not null)
-{
-	<PackageVersionOverview
-		Package="@PackageModel"
-		Version="@PackageVersionModel"
-		OnError="e => Error = e"
-		OnInfo="i => Info = i"
-		OnEditing="e => Editing = e"
-		Editing="@Editing"
-		OnPackageChanged="ReloadPackage"/>
-}
+</MudStack>
 
 @code
 {
