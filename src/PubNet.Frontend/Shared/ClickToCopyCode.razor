@@ -1,28 +1,20 @@
 ﻿@inject ClipboardService Clipboard
 
-<Tooltip Text="@Tooltip" Display="Display.Inline" Placement="TooltipPlacement.Right">
-    <Code CopyToClipboard Style="cursor: pointer; word-break: break-all">
-        @RenderContent
-    </Code>
-</Tooltip>
+<button type="button" class="copy-code" title="@Tooltip" @onclick="CopyAsync">
+	<code>@(ChildContent ?? RenderText)</code>
+</button>
 
 @code {
+	[Parameter]
+	public RenderFragment? ChildContent { get; set; }
 
-    [Parameter]
-    public RenderFragment? ChildContent { get; set; }
+	[Parameter]
+	public string? Tooltip { get; set; } = "Click to copy";
 
-    [Parameter]
-    public string? Tooltip { get; set; } = "Click to copy";
+	[Parameter]
+	public string TextContent { get; set; } = string.Empty;
 
-    [Parameter]
-    public string TextContent { get; set; } = string.Empty;
+	private RenderFragment RenderText => builder => builder.AddContent(0, TextContent);
 
-    private RenderFragment RenderContent => builder =>
-    {
-        if (ChildContent is not null)
-            builder.AddContent(0, ChildContent);
-        else
-            builder.AddContent(0, TextContent);
-    };
-
+	private Task CopyAsync() => Clipboard.WriteText(TextContent);
 }

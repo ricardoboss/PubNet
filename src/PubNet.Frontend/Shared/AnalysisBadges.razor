@@ -1,35 +1,35 @@
-@inherits BaseComponent
+@using MudBlazor
 @inject IAnalysisService Analysis
 @inject BaseAddressProvider BaseAddressProvider
 @inject ILogger<AnalysisBadges> Logger
 
-<Div style="display: flex; align-items: center; gap: 0.25rem" class="@ClassNames">
+<div class="d-flex flex-wrap align-center gap-1">
 	@if (Mirrored)
 	{
-		<a href="@("https://pub.dev/packages/" + PackageName)" target="_blank">
-			<Badge Color="Color.Secondary" Pill>Mirrored from pub.dev</Badge>
+		<a href="@("https://pub.dev/packages/" + PackageName)" target="_blank" rel="noopener noreferrer">
+			<MudChip T="string" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Secondary">Mirrored from pub.dev</MudChip>
 		</a>
 	}
 
 	@if (AnalysisDto?.DocumentationHref is not null)
 	{
 		<NavLink href="@(DocumentationUrl(AnalysisDto.DocumentationHref))">
-			<Badge Color="Color.Info" Pill>Docs</Badge>
+			<MudChip T="string" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Info">Docs</MudChip>
 		</NavLink>
 	}
 
 	@switch (AnalysisDto?.Formatted)
 	{
 		case true:
-			<Badge Color="Color.Success" Pill>Formatted</Badge>
+			<MudChip T="string" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Success">Formatted</MudChip>
 			break;
 		case false:
-			<Badge Color="Color.Warning" Pill>Not Formatted</Badge>
+			<MudChip T="string" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Warning">Not Formatted</MudChip>
 			break;
 		default:
 			if (PackageVersionDto is not null && !Mirrored)
 			{
-				<Badge Color="Color.Secondary" Pill>Not analyzed yet</Badge>
+				<MudChip T="string" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Secondary">Not analyzed yet</MudChip>
 			}
 			break;
 	}
@@ -37,30 +37,30 @@
 	@switch (IsLatest)
 	{
 		case true:
-			<Badge Color="Color.Success" Pill>Latest Version</Badge>
+			<MudChip T="string" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Success">Latest Version</MudChip>
 			break;
 		case false when !HideNonVersionSpecificBadges:
-			<Badge Color="Color.Warning" Pill>Not latest version</Badge>
+			<MudChip T="string" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Warning">Not latest version</MudChip>
 			break;
 	}
 
 	@if (IsDiscontinued && !HideNonVersionSpecificBadges)
 	{
-		<Badge Color="Color.Danger" Pill>Discontinued</Badge>
+		<MudChip T="string" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Error">Discontinued</MudChip>
 
 		@if (ReplacedBy is not null)
 		{
 			<NavLink href="@(HrefToReplacement(ReplacedBy))">
-				<Badge Color="Color.Warning" Pill>Replaced by <Code>@ReplacedBy</Code></Badge>
+				<MudChip T="string" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Warning">Replaced by <code>@ReplacedBy</code></MudChip>
 			</NavLink>
 		}
 	}
 
 	@if (Retracted)
 	{
-		<Badge Color="Color.Danger" Pill>Retracted</Badge>
+		<MudChip T="string" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Error">Retracted</MudChip>
 	}
-</Div>
+</div>
 
 @code {
 
