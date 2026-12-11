@@ -1,5 +1,4 @@
 ﻿using System.Net;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -106,7 +105,7 @@ void ConfigureServices(WebApplicationBuilder builder)
 	// the host is not built yet, so the configuration provider cannot resolve a logger from it
 	var configurationLoggerFactory = LoggerFactory.Create(logging => logging.AddSerilog());
 
-	// added last so stored settings take precedence over the files and the environment
+	// Database settings override configuration files, but not deployment environment values.
 	builder.Configuration.AddDatabaseConfiguration(settingsRegistry,
 		builder.Configuration.GetConnectionString("PubNet"), configurationLoggerFactory);
 
@@ -207,12 +206,9 @@ void ConfigureServices(WebApplicationBuilder builder)
 			options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
 			options.JsonSerializerOptions.Converters.Add(new JsonDateTimeConverter());
 			// keeps enums readable in the API contract and lets Kiota generate real enums for the SDK
-			options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
 		});
 
 	// the openapi document generator reads these options instead of the MVC ones configured above
-	builder.Services.ConfigureHttpJsonOptions(options =>
-		options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 
 	builder.Services.AddOpenApi(openApiDocumentName, o =>
 	{

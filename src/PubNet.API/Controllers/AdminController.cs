@@ -10,6 +10,7 @@ using PubNet.API.DTO.Settings.Errors;
 using PubNet.API.Interfaces;
 using PubNet.API.Services;
 using PubNet.Database;
+using PubNet.Database.Models;
 
 namespace PubNet.API.Controllers;
 
@@ -93,7 +94,7 @@ public class AdminController(
 
 		try
 		{
-			await authorRoleService.SetRoleAsync(author, dto.Role, cancellationToken);
+			await authorRoleService.SetRoleAsync(author, dto.IsAdmin == true ? Role.Admin : Role.Default, cancellationToken);
 		}
 		catch (LastAdminException)
 		{

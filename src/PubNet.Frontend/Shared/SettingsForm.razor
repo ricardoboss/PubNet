@@ -1,46 +1,32 @@
-@* Renders whatever settings the API declares. Shared by onboarding and the admin backend. *@
+@using MudBlazor
 
 @foreach (var group in Descriptors.GroupBy(d => d.Group))
 {
 	@if (ShowGroupHeadings)
 	{
-		<Heading Size="HeadingSize.Is4" Margin="Margin.Is4.FromTop">@group.Key</Heading>
+		<MudText Typo="Typo.h6" HtmlTag="h2">@group.Key</MudText>
 	}
 
 	@foreach (var descriptor in group)
 	{
-		<Field Horizontal>
-			<FieldLabel ColumnSize="ColumnSize.Is4">@descriptor.Label</FieldLabel>
-			<FieldBody ColumnSize="ColumnSize.Is8">
-				@* one inner field per row: side-by-side siblings would become columns in a horizontal field *@
-				<Field>
-					@switch (descriptor.Kind)
-					{
-						case SettingKind.Boolean:
-							<Check TValue="bool" Value="@GetBoolean(descriptor)"
-							       ValueChanged="@((bool value) => Set(descriptor, value ? "true" : "false"))">
-								@descriptor.Description
-							</Check>
-							break;
-						case SettingKind.Secret:
-							<TextInput Role="TextRole.Password"
-							           Value="@GetText(descriptor)" ValueChanged="@(value => Set(descriptor, value))"/>
-							break;
-						case SettingKind.Url:
-						case SettingKind.Text:
-						default:
-							<TextInput Role="@(descriptor.Kind == SettingKind.Url ? TextRole.Url : TextRole.Text)"
-							           Value="@GetText(descriptor)" ValueChanged="@(value => Set(descriptor, value))"/>
-							break;
-					}
-
-					@if (descriptor.Kind != SettingKind.Boolean && descriptor.Description is not null)
-					{
-						<FieldHelp>@descriptor.Description</FieldHelp>
-					}
-				</Field>
-			</FieldBody>
-		</Field>
+		@if (descriptor.IsReadOnly == true)
+		{
+			<MudTextField T="string" Label="@descriptor.Label" Value="@GetText(descriptor)"
+			              ReadOnly="true" HelperText="Set by the server environment"/>
+		}
+		else if (descriptor.Kind == SettingKind.Boolean)
+		{
+			<MudCheckBox T="bool" Label="@descriptor.Label" Value="@GetBoolean(descriptor)"
+			             ValueChanged="@((bool value) => Set(descriptor, value ? "true" : "false"))"/>
+			<MudButton Size="Size.Small" OnClick="@(() => Set(descriptor, null))">Use configured default</MudButton>
+		}
+		else
+		{
+			<MudTextField T="string" Label="@descriptor.Label" Value="@GetText(descriptor)"
+			              HelperText="@descriptor.Description"
+			              InputType="@(descriptor.Kind == SettingKind.Secret ? InputType.Password : InputType.Text)"
+			              ValueChanged="@(value => Set(descriptor, value))"/>
+		}
 	}
 }
 
@@ -80,6 +66,9 @@
 
 	private async Task Set(SettingDescriptorDto descriptor, string? value)
 	{
+		if (descriptor.IsReadOnly == true)
+			return;
+
 		// an empty value means "use the value from the configuration files"
 		Values[descriptor.Key!] = string.IsNullOrEmpty(value) ? null : value;
 

@@ -30,6 +30,8 @@ namespace PubNet.SDK.Generated.Models
 #else
         public string Group { get; set; }
 #endif
+        /// <summary>The isReadOnly property</summary>
+        public bool? IsReadOnly { get; set; }
         /// <summary>The key property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -83,6 +85,7 @@ namespace PubNet.SDK.Generated.Models
             {
                 { "description", n => { Description = n.GetStringValue(); } },
                 { "group", n => { Group = n.GetStringValue(); } },
+                { "isReadOnly", n => { IsReadOnly = n.GetBoolValue(); } },
                 { "key", n => { Key = n.GetStringValue(); } },
                 { "kind", n => { Kind = n.GetEnumValue<global::PubNet.SDK.Generated.Models.SettingKind>(); } },
                 { "label", n => { Label = n.GetStringValue(); } },
@@ -98,6 +101,7 @@ namespace PubNet.SDK.Generated.Models
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteStringValue("description", Description);
             writer.WriteStringValue("group", Group);
+            writer.WriteBoolValue("isReadOnly", IsReadOnly);
             writer.WriteStringValue("key", Key);
             writer.WriteEnumValue<global::PubNet.SDK.Generated.Models.SettingKind>("kind", Kind);
             writer.WriteStringValue("label", Label);

@@ -8,19 +8,19 @@ namespace PubNet.SDK.Generated.Models
     public enum SettingKind
     #pragma warning restore CS1591
     {
-        [EnumMember(Value = "text")]
+        [EnumMember(Value = "Text")]
         #pragma warning disable CS1591
         Text,
         #pragma warning restore CS1591
-        [EnumMember(Value = "boolean")]
+        [EnumMember(Value = "Boolean")]
         #pragma warning disable CS1591
         Boolean,
         #pragma warning restore CS1591
-        [EnumMember(Value = "url")]
+        [EnumMember(Value = "Url")]
         #pragma warning disable CS1591
         Url,
         #pragma warning restore CS1591
-        [EnumMember(Value = "secret")]
+        [EnumMember(Value = "Secret")]
         #pragma warning disable CS1591
         Secret,
         #pragma warning restore CS1591

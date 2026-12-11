@@ -1,4 +1,4 @@
-﻿using PubNet.API.Services;
+using PubNet.API.Services;
 using PubNet.Database.Models;
 
 namespace PubNet.API.Tests;
@@ -58,7 +58,7 @@ public class AuthorRoleServiceTests
 
 		var author = await env.AddAuthorAsync("admin", Role.Admin);
 
-		Assert.ThrowsAsync<LastAdminException>(() => env.Roles.SetRoleAsync(author, Role.Default));
+		await Assert.ThrowsAsync<LastAdminException>(() => env.Roles.SetRoleAsync(author, Role.Default));
 
 		Assert.That(author.Role, Is.EqualTo(Role.Admin));
 	}

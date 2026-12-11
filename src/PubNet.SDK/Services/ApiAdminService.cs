@@ -77,12 +77,12 @@ internal sealed class ApiAdminService(PubNetApiClient apiClient, IAuthentication
 		}
 	}
 
-	public async Task<AuthorDto?> SetAuthorRoleAsync(string username, Role role,
+	public async Task<AuthorDto?> SetAuthorRoleAsync(string username, bool isAdmin,
 		CancellationToken cancellationToken = default)
 	{
 		var request = new SetAuthorRoleRequestDto
 		{
-			Role = role,
+			IsAdmin = isAdmin,
 		};
 
 		AuthorDto? author;

@@ -93,8 +93,8 @@ the author's token expires.
 
 ### Instance settings
 
-Settings changed in the admin backend are stored in the database and take precedence over `appsettings.json`
-and environment variables. They apply immediately, without a restart, and currently are:
+Settings saved in the dashboard override `appsettings.json`. Environment variables take precedence,
+appear as read-only in the dashboard, and cannot be changed through the admin API. They apply immediately, without a restart, and currently are:
 
 | Key                      | Description                                   |
 |--------------------------|-----------------------------------------------|

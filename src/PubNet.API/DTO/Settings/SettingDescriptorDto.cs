@@ -18,6 +18,8 @@ public class SettingDescriptorDto
 
 	public SettingKind Kind { get; init; }
 
+	public bool IsReadOnly { get; init; }
+
 	/// <summary>
 	/// The currently effective value, or <c>null</c> for <see cref="SettingKind.Secret"/> settings.
 	/// </summary>

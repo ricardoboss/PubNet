@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration.EnvironmentVariables;
 using PubNet.API.Configuration;
 using PubNet.API.DTO.Settings;
 using PubNet.API.Interfaces;
@@ -29,6 +30,7 @@ public class SettingsService(
 				Label = d.Label,
 				Description = d.Description,
 				Kind = d.Kind,
+				IsReadOnly = IsEnvironmentConfigured(d.Key),
 				// secrets are write-only; there is no reason to hand them back out
 				Value = d.Kind == SettingKind.Secret ? null : configuration[d.Key],
 			})
@@ -48,6 +50,9 @@ public class SettingsService(
 		{
 			if (!registry.TryGet(key, out var descriptor))
 				throw new UnknownSettingException(key);
+
+			if (IsEnvironmentConfigured(descriptor.Key))
+				throw new InvalidSettingValueException(descriptor.Key, "configured by the deployment environment");
 
 			Validate(descriptor, value);
 
@@ -107,6 +112,11 @@ public class SettingsService(
 		else
 			logger.LogWarning("Configuration is not reloadable; setting changes apply after a restart");
 	}
+
+	private bool IsEnvironmentConfigured(string key) =>
+		configuration is IConfigurationRoot root &&
+		root.Providers.OfType<EnvironmentVariablesConfigurationProvider>()
+			.Any(provider => provider.TryGet(key, out _));
 
 	private static void Validate(SettingDescriptor descriptor, string? value)
 	{

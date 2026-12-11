@@ -14,8 +14,8 @@ namespace PubNet.SDK.Generated.Models
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
-        /// <summary>The role property</summary>
-        public global::PubNet.SDK.Generated.Models.Role? Role { get; set; }
+        /// <summary>The isAdmin property</summary>
+        public bool? IsAdmin { get; set; }
         /// <summary>
         /// Instantiates a new <see cref="global::PubNet.SDK.Generated.Models.SetAuthorRoleRequestDto"/> and sets the default values.
         /// </summary>
@@ -41,7 +41,7 @@ namespace PubNet.SDK.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
-                { "role", n => { Role = n.GetEnumValue<global::PubNet.SDK.Generated.Models.Role>(); } },
+                { "isAdmin", n => { IsAdmin = n.GetBoolValue(); } },
             };
         }
         /// <summary>
@@ -51,7 +51,7 @@ namespace PubNet.SDK.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
-            writer.WriteEnumValue<global::PubNet.SDK.Generated.Models.Role>("role", Role);
+            writer.WriteBoolValue("isAdmin", IsAdmin);
             writer.WriteAdditionalData(AdditionalData);
         }
     }

@@ -40,5 +40,5 @@ public interface IAdminService
 	/// <exception cref="Exceptions.AuthenticationRequiredException">Not authenticated.</exception>
 	/// <exception cref="Exceptions.LastAdminException">The author is the last administrator of the instance.</exception>
 	/// <exception cref="Exceptions.UnexpectedResponseException">The API answered in a way the SDK does not model.</exception>
-	Task<AuthorDto?> SetAuthorRoleAsync(string username, Role role, CancellationToken cancellationToken = default);
+	Task<AuthorDto?> SetAuthorRoleAsync(string username, bool isAdmin, CancellationToken cancellationToken = default);
 }

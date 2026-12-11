@@ -8,7 +8,7 @@ namespace PubNet.API.Configuration;
 /// Reads instance settings from the <see cref="Setting"/> table and exposes them as configuration values.
 /// </summary>
 /// <remarks>
-/// Registered as the last configuration source, so database values win over the files and the environment.
+/// Registered after configuration files but before environment variables.
 /// </remarks>
 public sealed class DatabaseConfigurationProvider(
 	SettingsRegistry registry,

@@ -1,7 +1,7 @@
 using JetBrains.Annotations;
-using PubNet.Database.Models;
+using System.ComponentModel.DataAnnotations;
 
 namespace PubNet.API.DTO.Admin;
 
 [PublicAPI]
-public record SetAuthorRoleRequestDto(Role Role);
+public record SetAuthorRoleRequestDto([Required] bool? IsAdmin);

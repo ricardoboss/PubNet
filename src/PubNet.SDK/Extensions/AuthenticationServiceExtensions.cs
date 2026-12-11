@@ -1,6 +1,5 @@
 using PubNet.SDK.Abstractions;
 using PubNet.SDK.Exceptions;
-using PubNet.SDK.Generated.Models;
 
 namespace PubNet.SDK.Extensions;
 
@@ -49,7 +48,7 @@ public static class AuthenticationServiceExtensions
 			{
 				var self = await authenticationService.GetSelfAsync(cancellationToken: cancellationToken);
 
-				return self.Role == Role.Admin;
+				return self.IsAdmin == true;
 			}
 			catch (PubNetSdkException)
 			{
