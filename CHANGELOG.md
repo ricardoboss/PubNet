@@ -1,4 +1,16 @@
-﻿# Unreleased
+﻿# v2.0.0
+
+## Upgrade from v1.2.1
+
+1. Back up PostgreSQL and package storage. Keep the existing database and package volume. Upgrade the API, frontend, and worker together using the `v2.0.0` images. Back up before starting the new API because the release changes the database schema.
+2. Set `Frontend:BaseUrl` (Docker: `Frontend__BaseUrl`) to the public frontend URL, including its scheme, such as `https://pubnet.example.com`. Email links use this URL.
+3. If you use a reverse proxy, point API traffic at the backend container’s port `8080`, not `80`. Leave the frontend target on port `80`. Preserve the original host and scheme, and add your reverse proxy IP or its dedicated network to `ForwardedHeaders:KnownProxies` or `ForwardedHeaders:KnownNetworks`. Forwarded headers from untrusted sources are ignored.
+4. Configure every private PubNet consumer, including CI, for authenticated reads. Run `dart pub token add https://pubnet.example.com` (or `dart pub token add https://pubnet.example.com --env-var PUB_TOKEN` in CI). Anonymous package and author reads no longer work.
+
+## Changes
+
+* Redesigned the frontend, including navigation, package and author browsing, onboarding, and account screens. Added the animated PubNet logo and updated light and dark themes.
+* Handle packages with no remaining published versions without leaving the page loading or returning a malformed version list.
 
 * **Breaking:** the new required setting `Frontend:BaseUrl` is now used for links in e-mails, instead of the request's `Referer`/`Host` headers which could be spoofed to steal password reset tokens
 * **Breaking:** `X-Forwarded-*` headers are only honored from proxies configured in `ForwardedHeaders:KnownProxies`/`ForwardedHeaders:KnownNetworks` (or loopback)
