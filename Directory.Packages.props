@@ -5,8 +5,6 @@
 	</PropertyGroup>
 	<ItemGroup>
 		<PackageVersion Include="Blazored.LocalStorage" Version="4.5.0"/>
-		<PackageVersion Include="Blazorise.Bulma" Version="2.4.4"/>
-		<PackageVersion Include="Blazorise.Icons.FontAwesome" Version="2.4.4"/>
 		<PackageVersion Include="CliWrap" Version="3.10.5"/>
 		<PackageVersion Include="coverlet.collector" Version="10.1.1"/>
 		<PackageVersion Include="Humanizer" Version="3.0.10"/>

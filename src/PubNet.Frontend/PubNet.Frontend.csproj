@@ -6,8 +6,6 @@
 
 	<ItemGroup>
 		<PackageReference Include="Blazored.LocalStorage"/>
-		<PackageReference Include="Blazorise.Bulma"/>
-		<PackageReference Include="Blazorise.Icons.FontAwesome"/>
 		<PackageReference Include="Humanizer"/>
 		<PackageReference Include="Markdig"/>
 		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly"/>
