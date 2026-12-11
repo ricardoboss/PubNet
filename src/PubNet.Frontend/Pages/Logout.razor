@@ -1,8 +1,20 @@
 @page "/Logout"
+@using MudBlazor
 @inject IAuthenticationService Auth
 @inject NavigationManager Nav
 
-<em>Please wait...</em>
+<PageTitle>Signing out | PubNet</PageTitle>
+
+<MudContainer MaxWidth="MudBlazor.MaxWidth.Small" Class="py-4">
+	<MudCard>
+		<MudCardContent>
+			<MudStack Spacing="2">
+				<MudText Typo="Typo.h4" HtmlTag="h1">Signing out</MudText>
+				<MudText role="status">Please wait…</MudText>
+			</MudStack>
+		</MudCardContent>
+	</MudCard>
+</MudContainer>
 
 @code {
 
