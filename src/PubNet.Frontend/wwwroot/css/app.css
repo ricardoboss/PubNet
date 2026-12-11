@@ -36,3 +36,8 @@
     min-block-size: 100vh;
     min-block-size: 100dvh;
 }
+
+/* Blazor focuses the welcome heading to announce navigation. */
+#pubnet-welcome-heading:focus {
+    outline: none;
+}
