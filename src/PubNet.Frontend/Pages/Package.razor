@@ -51,12 +51,6 @@
 	[Parameter]
 	public string? PackageVersionUrl { get; set; }
 
-	private string? PackageVersion
-	{
-		get => PackageVersionUrl is null ? null : TextGenerator.UrlSegmentToVersion(PackageVersionUrl);
-		set => PackageVersionUrl = value is null ? null : TextGenerator.VersionToUrlSegment(value);
-	}
-
 	private PackageDto? PackageModel { get; set; }
 
 	private PackageVersionDto? PackageVersionModel { get; set; }
@@ -80,45 +74,44 @@
 	{
 		Error = null;
 		PackageModel = null;
+		PackageVersionModel = null;
 		Editing = false;
 		ShowUpstreamLink = false;
 
-		if (PackageName is null) return;
+		if (PackageName is not { } packageName)
+			return;
+
+		var requestedVersion = PackageVersionUrl is null
+			? null
+			: TextGenerator.UrlSegmentToVersion(PackageVersionUrl);
 
 		try
 		{
-			PackageModel = await PackagesService.GetPackageAsync(PackageName, includeAuthor: true);
-
-			if (PackageModel is null)
+			var package = await PackagesService.GetPackageAsync(packageName, includeAuthor: true);
+			if (package is null)
+			{
+				Error = "Package not found.";
 				ShowUpstreamLink = true;
+				return;
+			}
+
+			var version = requestedVersion ?? package.Latest?.Version;
+			if (version is not null)
+				PackageVersionModel = await PackagesService.GetPackageVersionAsync(packageName, version);
+
+			PackageModel = package;
+			if (requestedVersion is not null && PackageVersionModel is null)
+				Error = $"Version {requestedVersion} was not found.";
+
+			if (!(package.Mirrored ?? false))
+			{
+				// Analysis badges may load after the page is usable.
+				_ = PrefetchAnalysesAsync(package);
+			}
 		}
 		catch (Exception e)
 		{
 			Error = e.Message;
-
-			return;
-		}
-
-		PackageVersion ??= PackageModel?.Latest?.Version;
-		if (PackageVersion is not null)
-		{
-			try
-			{
-				PackageVersionModel = await PackagesService.GetPackageVersionAsync(PackageName, PackageVersion);
-			}
-			catch (Exception e)
-			{
-				Error = e.Message;
-
-				return;
-			}
-		}
-
-		if (!(PackageModel?.Mirrored ?? false) && PackageModel is not null)
-		{
-			// deliberately not awaited: the page is usable without the badges. PrefetchAnalysesAsync handles
-			// its own failures, so this cannot leave an unobserved exception behind.
-			_ = PrefetchAnalysesAsync(PackageModel);
 		}
 	}
 

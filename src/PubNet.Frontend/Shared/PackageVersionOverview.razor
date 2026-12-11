@@ -8,7 +8,17 @@
 
 @if (Version is null)
 {
-	<MudText role="status"><em>Loading…</em></MudText>
+	<PackageHeader Package="@Package"/>
+	<MudAlert Severity="Severity.Info">
+		@(PackageVersions is { Count: > 0 } ? "No version is available to display." : "This package has no published versions.")
+	</MudAlert>
+	@if (ShowPackageAdminTools)
+	{
+		<PackageAdminToolbar Package="@Package"
+		                     Editing="@Editing"
+		                     OnDeleteClicked="OnDeleteClicked"
+		                     OnDiscontinueClicked="OnDiscontinueClicked"/>
+	}
 }
 else
 {
@@ -201,11 +211,10 @@ else
 		if (Package is null)
 			return;
 
-		Version ??= Package.Latest;
+		ShowPackageAdminTools = !IsMirrored && Package.Author?.UserName is { } username && await Auth.IsSelfAsync(username);
+
 		if (Version is null)
 			return;
-
-		ShowPackageAdminTools = !IsMirrored && await Auth.IsSelfAsync(Package.Author.UserName);
 
 		try
 		{
