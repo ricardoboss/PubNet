@@ -1,5 +1,4 @@
 ﻿@using MudBlazor
-@inject TextGenerator TextGen
 
 <PageTitle>@Title</PageTitle>
 
@@ -13,9 +12,7 @@
 				}
 				else
 				{
-					<ClickToCopyCode TextContent="@PubspecVersionText">
-						@Title
-					</ClickToCopyCode>
+					<ClickToCopyCode TextContent="@Title"/>
 				}
 			</MudText>
 			@if (Package is null)
@@ -46,10 +43,6 @@
 	public PackageVersionDto? Version { get; set; }
 
 	private string? PackageName => Package?.Name;
-
-	private string PubspecVersionText => PackageName is null || Version is null
-		? string.Empty
-		: TextGen.PubspecVersionText(PackageName, Version.Version, Package?.Mirrored ?? false);
 
 	private string Title => PackageName + (Version is null ? string.Empty : $": {Version.Version}");
 
