@@ -28,9 +28,7 @@ public class PackageDto
 
 	public static PackageDto FromPackage(Package package)
 	{
-		var versions = package.Versions.Count != 0
-			? package.Versions.Select(PackageVersionDto.FromPackageVersion).ToList()
-			: null;
+		var versions = package.Versions.Select(PackageVersionDto.FromPackageVersion).ToList();
 
 		var latestDto = package.Latest is null ? null : PackageVersionDto.FromPackageVersion(package.Latest);
 
