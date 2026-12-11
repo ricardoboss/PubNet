@@ -9,6 +9,23 @@
 
     <base href="/"/>
 
+    <style>
+        /* Apply the app font before the stylesheets and Blazor load. */
+        :root {
+            --pubnet-font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-family: var(--pubnet-font-family);
+        }
+
+        body {
+            margin: 0;
+            font-family: var(--mud-typography-default-family, var(--pubnet-font-family));
+        }
+
+        button, input, select, textarea {
+            font-family: inherit;
+        }
+    </style>
+
     <link href="css/app.css" rel="stylesheet"/>
     <link href="assets/pubnet/logo.40x40.png" rel="icon" type="image/png" sizes="40x40"/>
     <link href="assets/pubnet/logo.196x196.png" rel="icon" type="image/png" sizes="196x196"/>
