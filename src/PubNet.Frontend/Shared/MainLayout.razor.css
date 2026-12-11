@@ -1,11 +1,11 @@
 .pubnet-shell {
-	display: flex;
-	flex-direction: column;
-	min-block-size: 100vh;
+    display: flex;
+    flex-direction: column;
+    min-block-size: 100vh;
 }
 
 .pubnet-content {
-	flex: 1;
-	min-inline-size: 0;
-	padding: clamp(1rem, 3vw, 2rem);
+    flex: 1;
+    min-inline-size: 0;
+    padding: clamp(1rem, 3vw, 2rem);
 }

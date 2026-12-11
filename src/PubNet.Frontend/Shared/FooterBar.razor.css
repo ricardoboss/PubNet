@@ -1,22 +1,22 @@
 .pubnet-footer {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: space-between;
-	align-items: baseline;
-	gap: 0.5rem 1.5rem;
-	padding: 1rem clamp(1rem, 3vw, 2rem);
-	color: var(--mud-palette-text-primary);
-	font-size: 0.875rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem 1.5rem;
+    padding: 1rem clamp(1rem, 3vw, 2rem);
+    color: var(--mud-palette-text-primary);
+    font-size: 0.875rem;
 }
 
 .pubnet-footer nav {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.25rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
 }
 
 .pubnet-footer ::deep a {
-	color: inherit;
-	text-decoration: underline;
-	text-underline-offset: 0.2em;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
 }
