@@ -35,8 +35,7 @@ public class PackagesController(
 	[HttpGet("")]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(SearchPackagesResponseDto))]
 	[ProducesResponseType(PubNetStatusCodes.Status400BadRequest, Type = typeof(InvalidQueryErrorDto))]
-	[ResponseCache(VaryByQueryKeys = ["q", "before", "limit"], Location = ResponseCacheLocation.Any,
-		Duration = 60 * 60)]
+	[ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
 	public IActionResult Get([FromQuery] string? q = null, [FromQuery] long? before = null,
 		[FromQuery] int? limit = null)
 	{
@@ -72,7 +71,7 @@ public class PackagesController(
 	[HttpGet("{name}")]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(PackageDto))]
 	[ProducesResponseType(PubNetStatusCodes.Status404NotFound, Type = typeof(PackageNotFoundErrorDto))]
-	[ResponseCache(VaryByQueryKeys = ["includeAuthor"], Location = ResponseCacheLocation.Any, Duration = 60 * 10)]
+	[ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
 	public async Task<IActionResult> GetByName(string name, [FromQuery] bool includeAuthor = false,
 		CancellationToken cancellationToken = default)
 	{
@@ -193,7 +192,7 @@ public class PackagesController(
 	[HttpGet("{name}/versions/{version}")]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(PackageVersionDto))]
 	[ProducesResponseType(PubNetStatusCodes.Status404NotFound, Type = typeof(PackageVersionNotFoundErrorDto))]
-	[ResponseCache(Duration = 60 * 10, Location = ResponseCacheLocation.Any)]
+	[ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
 	public async Task<IActionResult> GetVersion(string name, string version,
 		CancellationToken cancellationToken = default)
 	{
@@ -232,7 +231,7 @@ public class PackagesController(
 	[HttpGet("{name}/versions/{version}/analysis")]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(PackageVersionAnalysisDto))]
 	[ProducesResponseType(PubNetStatusCodes.Status404NotFound, Type = typeof(PackageVersionNotFoundErrorDto))]
-	[ResponseCache(VaryByQueryKeys = ["includeReadme"], Duration = 60 * 60, Location = ResponseCacheLocation.Any)]
+	[ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
 	public async Task<IActionResult> GetVersionAnalysis(string name, string version,
 		[FromQuery] bool includeReadme = false, CancellationToken cancellationToken = default)
 	{
@@ -376,7 +375,7 @@ public class PackagesController(
 	[ProducesResponseType(StatusCodes.Status302Found)]
 	[ProducesResponseType(typeof(PackageVersionNotFoundErrorDto), PubNetStatusCodes.Status404NotFound,
 		"application/json")]
-	[ResponseCache(Duration = 60 * 10, Location = ResponseCacheLocation.Any)]
+	[ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
 	public async Task<IActionResult> GetVersionArchive(string name, string version,
 		CancellationToken cancellationToken = default)
 	{

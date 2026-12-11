@@ -16,15 +16,13 @@ namespace PubNet.API.Controllers;
 [Authorize]
 [ApiController]
 [Route("authors")]
-[ResponseCache(Location = ResponseCacheLocation.Any, Duration = 60)]
+[ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
 public class AuthorsController(ILogger<AuthorsController> logger, PubNetContext db, PasswordManager passwordManager)
 	: BaseController
 {
 	[HttpGet("")]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(AuthorsResponseDto))]
 	[ProducesResponseType(PubNetStatusCodes.Status400BadRequest, Type = typeof(InvalidQueryErrorDto))]
-	[ResponseCache(VaryByQueryKeys = ["q", "before", "limit"], Location = ResponseCacheLocation.Any,
-		Duration = 3600)]
 	public IActionResult GetAll([FromQuery] string? q = null, [FromQuery] long? before = null,
 		[FromQuery] int? limit = null)
 	{
