@@ -7,10 +7,10 @@
 	<MudStack Spacing="2">
 		<MudTextField T="string" Label="E-Mail" @bind-Value="LoginRequest.Email" Immediate
 		              Variant="MudBlazor.Variant.Outlined" InputType="MudBlazor.InputType.Email" autocomplete="email"
-		              Error="@(_emailError is not null)" ErrorText="@_emailError" HelperText=" "/>
+		              Error="@(_emailError is not null)" ErrorText="@_emailError" HelperText="@("\u00a0")"/>
 		<MudTextField T="string" Label="Password" @bind-Value="LoginRequest.Password" Immediate
 		              Variant="MudBlazor.Variant.Outlined" InputType="MudBlazor.InputType.Password" autocomplete="current-password"
-		              Error="@(_passwordError is not null)" ErrorText="@_passwordError" HelperText=" "/>
+		              Error="@(_passwordError is not null)" ErrorText="@_passwordError" HelperText="@("\u00a0")"/>
 		<MudStack Row="true" Wrap="MudBlazor.Wrap.Wrap" AlignItems="MudBlazor.AlignItems.Center">
 			<MudButton ButtonType="MudBlazor.ButtonType.Submit" Color="MudBlazor.Color.Primary"
 			           Variant="MudBlazor.Variant.Filled" Disabled="@_submitting">Log in</MudButton>

@@ -5,19 +5,19 @@
 	<MudStack Spacing="2">
 		<MudTextField T="string" Label="E-Mail" @bind-Value="Model.Email" Immediate
 		              Variant="MudBlazor.Variant.Outlined" InputType="MudBlazor.InputType.Email" autocomplete="email"
-		              Error="@(_emailError is not null)" ErrorText="@_emailError" HelperText=" "/>
+		              Error="@(_emailError is not null)" ErrorText="@_emailError" HelperText="@("\u00a0")"/>
 		<MudTextField T="string" Label="Password" @bind-Value="Model.Password" Immediate
 		              Variant="MudBlazor.Variant.Outlined" InputType="MudBlazor.InputType.Password" autocomplete="new-password"
-		              Error="@(_passwordError is not null)" ErrorText="@_passwordError" HelperText=" "/>
+		              Error="@(_passwordError is not null)" ErrorText="@_passwordError" HelperText="@("\u00a0")"/>
 		<MudTextField T="string" Label="Username" @bind-Value="Model.Username" Immediate
 		              Variant="MudBlazor.Variant.Outlined" InputType="MudBlazor.InputType.Text" autocomplete="username"
-		              Error="@(_usernameError is not null)" ErrorText="@_usernameError" HelperText=" "/>
+		              Error="@(_usernameError is not null)" ErrorText="@_usernameError" HelperText="@("\u00a0")"/>
 		<MudTextField T="string" Label="Name" @bind-Value="Model.Name" Immediate
 		              Variant="MudBlazor.Variant.Outlined" InputType="MudBlazor.InputType.Text" autocomplete="name"
-		              Error="@(_nameError is not null)" ErrorText="@_nameError" HelperText=" "/>
+		              Error="@(_nameError is not null)" ErrorText="@_nameError" HelperText="@("\u00a0")"/>
 		<MudTextField T="string" Label="Website (optional)" @bind-Value="Model.Website" Immediate
 		              Variant="MudBlazor.Variant.Outlined" InputType="MudBlazor.InputType.Url" autocomplete="url"
-		              Error="@(_websiteError is not null)" ErrorText="@_websiteError" HelperText=" "/>
+		              Error="@(_websiteError is not null)" ErrorText="@_websiteError" HelperText="@("\u00a0")"/>
 		<div>
 			<MudButton ButtonType="MudBlazor.ButtonType.Submit" Color="MudBlazor.Color.Primary"
 			           Variant="MudBlazor.Variant.Filled" Disabled="@Submitting">@SubmitLabel</MudButton>
