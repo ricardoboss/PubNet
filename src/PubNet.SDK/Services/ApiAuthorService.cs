@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.Kiota.Abstractions;
 using PubNet.SDK.Abstractions;
 using PubNet.SDK.Exceptions;
@@ -19,6 +20,10 @@ internal sealed class ApiAuthorService(PubNetApiClient apiClient, IAuthenticatio
 			return await apiClient.Authors.GetAsync(cancellationToken: cancellationToken);
 		}
 		catch (AuthorsResponseDto401Error e)
+		{
+			throw new AuthenticationRequiredException(e);
+		}
+		catch (ApiException e) when (e.ResponseStatusCode == (int)HttpStatusCode.Unauthorized)
 		{
 			throw new AuthenticationRequiredException(e);
 		}

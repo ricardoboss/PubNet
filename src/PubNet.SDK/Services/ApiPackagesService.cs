@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.Kiota.Abstractions;
 using PubNet.SDK.Abstractions;
 using PubNet.SDK.Exceptions;
@@ -190,6 +191,10 @@ internal sealed class ApiPackagesService(PubNetApiClient apiClient) : IPackagesS
 			return response ?? throw new UnexpectedResponseException("The response could not be deserialized");
 		}
 		catch (SearchPackagesResponseDto401Error e)
+		{
+			throw new AuthenticationRequiredException(e);
+		}
+		catch (ApiException e) when (e.ResponseStatusCode == (int)HttpStatusCode.Unauthorized)
 		{
 			throw new AuthenticationRequiredException(e);
 		}

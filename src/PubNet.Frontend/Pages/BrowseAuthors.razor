@@ -1,12 +1,17 @@
 ﻿@page "/browse/authors"
 @using MudBlazor
+@inherits CatalogPage
 @inject IAuthorService AuthorService
 
 <PageTitle>Authors | PubNet</PageTitle>
 
 <MudStack Spacing="3">
 	<MudText Typo="Typo.h4" HtmlTag="h1">Authors</MudText>
-	@if (_authors is null)
+	@if (LoadFailed)
+	{
+		<MudAlert Severity="Severity.Error">Couldn't load authors. Refresh the page to try again.</MudAlert>
+	}
+	else if (_authors is null)
 	{
 		<MudStack Row="true" AlignItems="MudBlazor.AlignItems.Center" role="status">
 			<MudProgressCircular Indeterminate="true" Size="MudBlazor.Size.Small" aria-hidden="true"/>
@@ -49,7 +54,7 @@
 @code {
 	private AuthorsResponseDto? _authors;
 
-	protected override async Task OnParametersSetAsync()
+	protected override async Task LoadCatalogAsync()
 	{
 		_authors = await AuthorService.GetAuthorsAsync();
 	}
