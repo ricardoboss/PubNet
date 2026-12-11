@@ -1,5 +1,6 @@
 ﻿@page "/author/{Username}"
 @page "/authors/{Username}"
+@using MudBlazor
 @inject IAuthenticationService Auth
 @inject IAuthorService AuthorService
 @inject IPackagesService Packages
@@ -7,93 +8,78 @@
 
 <PageTitle>Package author @Username</PageTitle>
 
-<Heading Size="HeadingSize.Is1">@Username</Heading>
+<MudStack Spacing="3">
+	<MudCard>
+		<MudCardContent>
+			<MudStack Spacing="2">
+				<MudText Typo="Typo.h4" HtmlTag="h1">@Username</MudText>
+				@if (AuthorModel is null && GeneralError is null)
+				{
+					<MudText role="status">Loading author…</MudText>
+				}
+				@if (GeneralError is not null)
+				{
+					<MudAlert Severity="Severity.Error"><strong>An error occurred:</strong> @GeneralError</MudAlert>
+				}
+				@if (AuthorModel is not null)
+				{
+					@if (Editing)
+					{
+						<EditAuthorForm Author="AuthorModel" OnDoneEditing="DoneEditing"/>
+					}
+					else
+					{
+						<MudText Typo="Typo.subtitle1">@AuthorModel.Name</MudText>
+						<MudText>
+							Joined <abbr title="@AuthorModel.RegisteredAt.ToString()">@AuthorModel.RegisteredAt.Humanize()</abbr>
+						</MudText>
+						@if (AuthorModel.Website is not null)
+						{
+							<MudText><a href="@AuthorModel.Website" target="_blank" rel="noopener noreferrer">@AuthorModel.Website</a></MudText>
+						}
+						<div style="min-block-size: 2.5rem;">
+							@if (IsSelf)
+							{
+								<MudStack Row="true" Spacing="1">
+									<MudButton Size="MudBlazor.Size.Small" Variant="MudBlazor.Variant.Outlined"
+									           Color="MudBlazor.Color.Primary" OnClick="BeginEditing">Edit</MudButton>
+									<MudButton Size="MudBlazor.Size.Small" Variant="MudBlazor.Variant.Outlined"
+									           Color="MudBlazor.Color.Error" OnClick="OnDeleteClicked">Delete</MudButton>
+								</MudStack>
+							}
+						</div>
+					}
+				}
+				<div aria-live="polite">
+					@if (!Editing && AuthorError is not null)
+					{
+						<MudAlert Severity="Severity.Error">@AuthorError</MudAlert>
+					}
+					@if (!Editing && AuthorSuccess is not null)
+					{
+						<MudAlert Severity="Severity.Success">@AuthorSuccess</MudAlert>
+					}
+				</div>
+			</MudStack>
+		</MudCardContent>
+	</MudCard>
 
-@if (AuthorModel is null && GeneralError is null)
-{
-	<Paragraph>
-		<em>Loading...</em>
-	</Paragraph>
-}
-
-@if (GeneralError is not null)
-{
-	<Alert Color="Color.Danger" Visible>
-		<strong>An error occurred:</strong> @GeneralError
-	</Alert>
-}
-
-@if (AuthorModel is not null)
-{
-	@if (Editing)
+	<MudText Typo="Typo.h5" HtmlTag="h2">Packages</MudText>
+	@if (AuthorPackages is null && PackagesError is null)
 	{
-		<EditAuthorForm Author="AuthorModel" OnDoneEditing="DoneEditing"/>
+		<MudText role="status">Loading packages…</MudText>
 	}
-	else
+	@if (PackagesError is not null)
 	{
-		<Paragraph>@AuthorModel.Name</Paragraph>
-
-		<Paragraph>
-			Joined <Abbreviation Title="@AuthorModel.RegisteredAt.ToString()">@AuthorModel.RegisteredAt.Humanize()</Abbreviation>
-		</Paragraph>
-
-		@if (AuthorModel.Website is not null)
-		{
-			<Paragraph>
-				<a href="@AuthorModel.Website" target="_blank">@AuthorModel.Website</a>
-			</Paragraph>
-		}
-
-		@if (IsSelf)
-		{
-			<Div Margin="Margin.Is3.OnY" style="display: flex; align-items: center; gap: 0.25rem">
-				<Button Size="Size.Small" Color="Color.Info" Clicked="BeginEditing">
-					Edit
-				</Button>
-				<Button Size="Size.Small" Color="Color.Danger" Clicked="OnDeleteClicked">
-					Delete
-				</Button>
-			</Div>
-		}
-
-		@if (AuthorError is not null)
-		{
-			<Alert Color="Color.Danger" Visible>
-				<strong>Oh no!</strong> @AuthorError
-			</Alert>
-		}
-
-		@if (AuthorSuccess is not null)
-		{
-			<Alert Color="Color.Success" Visible>
-				<strong>Ok!</strong> @AuthorSuccess
-			</Alert>
-		}
+		<MudAlert Severity="Severity.Error">
+			<strong>An error occurred while loading the author packages:</strong> @PackagesError
+		</MudAlert>
 	}
-}
-
-<hr>
-
-@if (AuthorPackages is null && PackagesError is null)
-{
-	<Paragraph>
-		<em>Loading packages...</em>
-	</Paragraph>
-}
-
-@if (PackagesError is not null)
-{
-	<Alert Color="Color.Danger">
-		<strong>An error occurred while loading the author packages:</strong> @PackagesError
-	</Alert>
-}
-
-@if (AuthorPackages is not null)
-{
-	<Heading Size="HeadingSize.Is2">Packages</Heading>
-
-	<PackagesList Packages="AuthorPackages" />
-}
+	@if (AuthorPackages is not null)
+	{
+		<PackagesList Packages="AuthorPackages"/>
+	}
+</MudStack>
 
 @code
 {

@@ -1,61 +1,41 @@
+@using MudBlazor
 @inject IAuthorService AuthorService
-
-@if (Error is not null)
-{
-	<Alert Color="Color.Danger" Visible>
-		<strong>Oops!</strong> @Error
-	</Alert>
-}
-
-@if (Success is not null)
-{
-	<Alert Color="Color.Success" Visible>
-		<strong>Alright!</strong> @Success
-	</Alert>
-}
 
 @if (FormModel is not null)
 {
-	<Form @onsubmit="Submit">
-		<Validations @ref="_validations" Mode="ValidationMode.Manual" Model="FormModel">
-			<Validation Validator="@(e => FormValidators.Required(e, "Name"))">
-				<Field Horizontal>
-					<FieldLabel ColumnSize="ColumnSize.Is2">Name</FieldLabel>
-					<FieldBody ColumnSize="ColumnSize.Is10">
-						<TextInput Placeholder="Your name" Role="@TextRole.Text" @bind-Value="@FormModel.Name" Autocomplete="name">
-							<Feedback>
-								<ValidationError />
-							</Feedback>
-						</TextInput>
-					</FieldBody>
-				</Field>
-			</Validation>
-			<Validation Validator="@FormValidators.OptionalUrl">
-				<Field Horizontal>
-					<FieldLabel ColumnSize="ColumnSize.Is2">Website</FieldLabel>
-					<FieldBody ColumnSize="ColumnSize.Is10">
-						<TextInput Placeholder="Your website" Role="@TextRole.Url" @bind-Value="@FormModel.Website" Autocomplete="url">
-							<Feedback>
-								<ValidationError />
-							</Feedback>
-						</TextInput>
-					</FieldBody>
-				</Field>
-			</Validation>
-			<Row>
-				<Column ColumnSize="ColumnSize.Is2"></Column>
-				<Column ColumnSize="ColumnSize.Is10">
-					<Button Color="Color.Success" Clicked="@Submit">Save</Button>
-					<Button Color="Color.Secondary" Outline Clicked="@OnAborted">Abort</Button>
-				</Column>
-			</Row>
-		</Validations>
-	</Form>
+	<EditForm Model="@FormModel" OnSubmit="Submit" novalidate="novalidate">
+		<MudStack Spacing="2">
+			<MudTextField T="string" Label="Name" @bind-Value="FormModel.Name" Immediate
+			              Variant="MudBlazor.Variant.Outlined" autocomplete="name"
+			              Error="@(_nameError is not null)" ErrorText="@_nameError" HelperText="@("\u00a0")"/>
+			<MudTextField T="string" Label="Website" @bind-Value="FormModel.Website" Immediate
+			              Variant="MudBlazor.Variant.Outlined" InputType="MudBlazor.InputType.Url" autocomplete="url"
+			              Error="@(_websiteError is not null)" ErrorText="@_websiteError" HelperText="@("\u00a0")"/>
+			<MudStack Row="true" Spacing="1">
+				<MudButton ButtonType="MudBlazor.ButtonType.Submit" Color="MudBlazor.Color.Primary"
+				           Variant="MudBlazor.Variant.Filled" Disabled="@Submitting">Save</MudButton>
+				<MudButton ButtonType="MudBlazor.ButtonType.Button" Variant="MudBlazor.Variant.Outlined"
+				           OnClick="OnAborted" Disabled="@Submitting">Cancel</MudButton>
+			</MudStack>
+			<div aria-live="polite">
+				@if (Error is not null)
+				{
+					<MudAlert Severity="Severity.Error">@Error</MudAlert>
+				}
+				@if (Success is not null)
+				{
+					<MudAlert Severity="Severity.Success">@Success</MudAlert>
+				}
+			</div>
+		</MudStack>
+	</EditForm>
 }
 
 @code {
 
-	private Validations? _validations;
+	private string? _nameError;
+
+	private string? _websiteError;
 
 	[Parameter]
 	public AuthorDto? Author { get; set; }
@@ -88,15 +68,20 @@
 
 	private async Task Submit()
 	{
-		if (_validations is null || !await _validations.ValidateAll()) return;
+		if (Submitting || FormModel is null)
+			return;
+
+		Error = null;
+		Success = null;
+		_nameError = FormValidators.RequiredError(FormModel.Name, "Name");
+		_websiteError = FormValidators.WebsiteError(FormModel.Website);
+		if (_nameError is not null || _websiteError is not null)
+			return;
 
 		Submitting = true;
 
 		try
 		{
-			Error = null;
-			Success = null;
-
 			if (Author?.UserName is not { } username || FormModel is null)
 			{
 				Error = "Nothing to save";
