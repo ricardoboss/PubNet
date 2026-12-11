@@ -9,6 +9,7 @@ public static class Palette
 	public static string Black => "#000000";
 
 	public static string Blue => "#7ab3fb";
+	public static string Purple => "#bda9ff";
 	public static string Red => "#be2b40";
 	public static string Gray => "#6e7781";
 

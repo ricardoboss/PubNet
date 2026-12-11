@@ -30,9 +30,9 @@ public static class PubNetTheme
 			AppbarBackground = Palette.Black,
 			AppbarText = Palette.White,
 
-			PrimaryLighten = Palette.Blue,
-			Primary = Palette.Blue,
-			PrimaryDarken = Palette.Blue.Shade(20),
+			PrimaryLighten = Palette.Purple.Tint(10),
+			Primary = Palette.Purple,
+			PrimaryDarken = Palette.Purple.Shade(20),
 			PrimaryContrastText = Palette.Black,
 
 			ErrorLighten = Palette.Red.Tint(30),
