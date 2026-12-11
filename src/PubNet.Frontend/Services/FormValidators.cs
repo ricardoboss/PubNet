@@ -18,50 +18,37 @@ public static class FormValidators
 	/// <summary>
 	/// Rejects null, empty and whitespace-only values.
 	/// </summary>
-	public static void Required(ValidatorEventArgs e, string fieldName)
-	{
-		var value = Convert.ToString(e.Value);
+	public static void Required(ValidatorEventArgs e, string fieldName) =>
+		Apply(e, RequiredError(Convert.ToString(e.Value), fieldName));
 
-		if (string.IsNullOrWhiteSpace(value))
-			Fail(e, $"{fieldName} is required");
-		else
-			Pass(e);
+	/// <summary>Validates an e-mail using the same rule as the account forms.</summary>
+	public static void RequiredEmail(ValidatorEventArgs e) => Apply(e, EmailError(Convert.ToString(e.Value)));
+
+	/// <summary>Validates an optional absolute HTTP(S) URL.</summary>
+	public static void OptionalUrl(ValidatorEventArgs e) => Apply(e, WebsiteError(Convert.ToString(e.Value)));
+
+	public static string? RequiredError(string? value, string fieldName) =>
+		string.IsNullOrWhiteSpace(value) ? $"{fieldName} is required" : null;
+
+	public static string? EmailError(string? value) =>
+		RequiredError(value, "E-Mail") ?? (EmailAddress.IsValid(value) ? null : "Please enter a valid e-mail address");
+
+	public static string? WebsiteError(string? value)
+	{
+		if (string.IsNullOrWhiteSpace(value) ||
+			(Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
+				(uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)))
+			return null;
+
+		return "Please enter a full URL, including https://";
 	}
 
-	/// <summary>
-	/// Rejects null, empty and whitespace-only values, as well as anything that is not an e-mail address.
-	/// </summary>
-	public static void RequiredEmail(ValidatorEventArgs e)
+	private static void Apply(ValidatorEventArgs e, string? error)
 	{
-		var value = Convert.ToString(e.Value);
-
-		if (string.IsNullOrWhiteSpace(value))
-			Fail(e, "E-Mail is required");
-		else if (!EmailAddress.IsValid(value))
-			Fail(e, "Please enter a valid e-mail address");
-		else
-			Pass(e);
-	}
-
-	/// <summary>
-	/// Accepts empty values, but requires anything else to be an absolute HTTP(S) URL so it can be linked to.
-	/// </summary>
-	public static void OptionalUrl(ValidatorEventArgs e)
-	{
-		var value = Convert.ToString(e.Value);
-
-		if (string.IsNullOrWhiteSpace(value))
-		{
-			Pass(e);
-
-			return;
-		}
-
-		if (Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
-			(uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+		if (error is null)
 			Pass(e);
 		else
-			Fail(e, "Please enter a full URL, including https://");
+			Fail(e, error);
 	}
 
 	private static void Pass(ValidatorEventArgs e)

@@ -1,87 +1,52 @@
+@using MudBlazor
 @inject ILoginTokenStorage TokenStore
 @inject IAuthenticationService Auth
 @inject NavigationManager Nav
 
-@if (Error is not null)
-{
-	<Alert Color="Color.Danger" Visible>
-		<strong>That didn't work.</strong> @Error
-	</Alert>
-}
-
-@if (Success is not null)
-{
-	<Alert Color="Color.Success" Visible>
-		<strong>Success!</strong> @Success
-	</Alert>
-}
-
-<Form @onsubmit="Submit">
-	<Validations @ref="_validations" Mode="ValidationMode.Manual" Model="LoginRequest">
-		<Validation Validator="@FormValidators.RequiredEmail">
-			<Field Horizontal>
-				<FieldLabel ColumnSize="ColumnSize.Is2">E-Mail</FieldLabel>
-				<FieldBody ColumnSize="ColumnSize.Is10">
-					<TextInput Placeholder="Your e-mail address" Role="@TextRole.Email"
-					           @bind-Value="@LoginRequest.Email" Autocomplete="email">
-						<Feedback>
-							<ValidationError/>
-						</Feedback>
-					</TextInput>
-				</FieldBody>
-			</Field>
-		</Validation>
-		<Validation Validator="@(e => FormValidators.Required(e, "Password"))">
-			<Field Horizontal>
-				<FieldLabel ColumnSize="ColumnSize.Is2">Password</FieldLabel>
-				<FieldBody ColumnSize="ColumnSize.Is10">
-					<TextInput Placeholder="Your password" Role="@TextRole.Password"
-					           @bind-Value="@LoginRequest.Password" Autocomplete="current-password">
-						<Feedback>
-							<ValidationError/>
-						</Feedback>
-					</TextInput>
-				</FieldBody>
-			</Field>
-		</Validation>
-		<Field Horizontal>
-			<FieldLabel ColumnSize="ColumnSize.Is2"/>
-			<FieldBody ColumnSize="ColumnSize.Is10">
-				<div class="is-flex is-align-items-center">
-					<Button Color="Color.Primary" Clicked="@Submit" Type="ButtonType.Submit">Login</Button>
-					<NavLink class="ml-4" href="/forgot-password">Forgot password?</NavLink>
-				</div>
-			</FieldBody>
-		</Field>
-	</Validations>
-</Form>
+<EditForm Model="@LoginRequest" OnSubmit="Submit" novalidate="novalidate">
+	<MudStack Spacing="2">
+		<MudTextField T="string" Label="E-Mail" @bind-Value="LoginRequest.Email" Immediate
+		              Variant="MudBlazor.Variant.Outlined" InputType="MudBlazor.InputType.Email" autocomplete="email"
+		              Error="@(_emailError is not null)" ErrorText="@_emailError" HelperText=" "/>
+		<MudTextField T="string" Label="Password" @bind-Value="LoginRequest.Password" Immediate
+		              Variant="MudBlazor.Variant.Outlined" InputType="MudBlazor.InputType.Password" autocomplete="current-password"
+		              Error="@(_passwordError is not null)" ErrorText="@_passwordError" HelperText=" "/>
+		<MudStack Row="true" Wrap="MudBlazor.Wrap.Wrap" AlignItems="MudBlazor.AlignItems.Center">
+			<MudButton ButtonType="MudBlazor.ButtonType.Submit" Color="MudBlazor.Color.Primary"
+			           Variant="MudBlazor.Variant.Filled" Disabled="@_submitting">Log in</MudButton>
+			<NavLink href="/forgot-password">Forgot password?</NavLink>
+		</MudStack>
+		<div aria-live="polite">
+			@if (Error is not null)
+			{
+				<MudAlert Severity="Severity.Error" Dense="true">@Error</MudAlert>
+			}
+		</div>
+	</MudStack>
+</EditForm>
 
 @code {
-	private Validations? _validations;
-
 	private LoginRequestDto LoginRequest { get; set; } = new();
 
 	private string? Error { get; set; }
 
-	private string? Success { get; set; }
+	private string? _emailError;
+	private string? _passwordError;
+	private bool _submitting;
 
 	private async Task Submit()
 	{
-		if (_validations is null || !await _validations.ValidateAll())
+		if (_submitting)
 			return;
 
 		Error = null;
-		Success = null;
-
-		// The validators above reject empty values, but they run in the browser and the DTO is nullable,
-		// so this stays as a real check.
-		if (LoginRequest.Email is not { } email || LoginRequest.Password is not { } password)
-		{
-			Error = "Please fill in all required fields";
-
+		_emailError = FormValidators.EmailError(LoginRequest.Email);
+		_passwordError = FormValidators.RequiredError(LoginRequest.Password, "Password");
+		if (_emailError is not null || _passwordError is not null ||
+			LoginRequest.Email is not { } email || LoginRequest.Password is not { } password)
 			return;
-		}
 
+		_submitting = true;
 		try
 		{
 			var response = await Auth.LoginAsync(email, password);
@@ -96,6 +61,10 @@
 		catch (Exception e)
 		{
 			Error = e.Message;
+		}
+		finally
+		{
+			_submitting = false;
 		}
 	}
 
