@@ -22,6 +22,12 @@
 * Updated all dependencies to their latest versions
 * Migrated to .NET 11; the API description is now emitted as OpenAPI 3.2
 
+# v1.2.1
+
+* Fixed a security issue in package uploads by rejecting invalid Dart package names and keeping upload storage within the configured package directory. Thanks to [EQSTLab](https://github.com/EQSTLab) for reporting the issue.
+
+[Full changelog](https://github.com/ricardoboss/PubNet/compare/v1.2.0...v1.2.1)
+
 # v1.2.0
 
 * Added configurable hosted upstream option (`HostedUpstream:BaseUrl`) to allow fallback to alternative package repositories
