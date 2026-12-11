@@ -16,6 +16,8 @@ namespace PubNet.SDK.Generated.Models
         public IDictionary<string, object> AdditionalData { get; set; }
         /// <summary>The inactive property</summary>
         public bool? Inactive { get; set; }
+        /// <summary>The isAdmin property</summary>
+        public bool? IsAdmin { get; set; }
         /// <summary>The name property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -84,6 +86,7 @@ namespace PubNet.SDK.Generated.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "inactive", n => { Inactive = n.GetBoolValue(); } },
+                { "isAdmin", n => { IsAdmin = n.GetBoolValue(); } },
                 { "name", n => { Name = n.GetStringValue(); } },
                 { "packages", n => { Packages = n.GetCollectionOfObjectValues<global::PubNet.SDK.Generated.Models.PackageDto>(global::PubNet.SDK.Generated.Models.PackageDto.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "registeredAt", n => { RegisteredAt = n.GetDateTimeOffsetValue(); } },
@@ -100,6 +103,7 @@ namespace PubNet.SDK.Generated.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteBoolValue("inactive", Inactive);
+            writer.WriteBoolValue("isAdmin", IsAdmin);
             writer.WriteStringValue("name", Name);
             writer.WriteCollectionOfObjectValues<global::PubNet.SDK.Generated.Models.PackageDto>("packages", Packages);
             writer.WriteDateTimeOffsetValue("registeredAt", RegisteredAt);

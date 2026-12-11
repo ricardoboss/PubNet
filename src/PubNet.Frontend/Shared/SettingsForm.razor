@@ -1,0 +1,78 @@
+@using MudBlazor
+
+@foreach (var group in Descriptors.GroupBy(d => d.Group))
+{
+	@if (ShowGroupHeadings)
+	{
+		<MudText Typo="Typo.h6" HtmlTag="h2">@group.Key</MudText>
+	}
+
+	@foreach (var descriptor in group)
+	{
+		@if (descriptor.IsReadOnly == true)
+		{
+			<MudTextField T="string" Label="@descriptor.Label" Value="@GetText(descriptor)"
+			              ReadOnly="true" HelperText="Set by the server environment"/>
+		}
+		else if (descriptor.Kind == SettingKind.Boolean)
+		{
+			<MudCheckBox T="bool" Label="@descriptor.Label" Value="@GetBoolean(descriptor)"
+			             ValueChanged="@((bool value) => Set(descriptor, value ? "true" : "false"))"/>
+			<MudButton Size="Size.Small" OnClick="@(() => Set(descriptor, null))">Use configured default</MudButton>
+		}
+		else
+		{
+			<MudTextField T="string" Label="@descriptor.Label" Value="@GetText(descriptor)"
+			              HelperText="@descriptor.Description"
+			              InputType="@(descriptor.Kind == SettingKind.Secret ? InputType.Password : InputType.Text)"
+			              ValueChanged="@(value => Set(descriptor, value))"/>
+		}
+	}
+}
+
+@code {
+
+	/// <summary>
+	/// The settings to render, as returned by the API.
+	/// </summary>
+	[Parameter]
+	public IEnumerable<SettingDescriptorDto> Descriptors { get; set; } = [];
+
+	/// <summary>
+	/// Receives the values the user changed, keyed by setting key. Mutated in place.
+	/// </summary>
+	[Parameter]
+	public Dictionary<string, string?> Values { get; set; } = [];
+
+	[Parameter]
+	public bool ShowGroupHeadings { get; set; } = true;
+
+	/// <summary>
+	/// Raised after a value changed. Required for the parent to re-render, since mutating
+	/// <see cref="Values"/> is invisible to it.
+	/// </summary>
+	[Parameter]
+	public EventCallback OnChanged { get; set; }
+
+	private string GetText(SettingDescriptorDto descriptor)
+	{
+		return (Values.TryGetValue(descriptor.Key!, out var value) ? value : descriptor.Value) ?? "";
+	}
+
+	private bool GetBoolean(SettingDescriptorDto descriptor)
+	{
+		return bool.TryParse(GetText(descriptor), out var value) && value;
+	}
+
+	private async Task Set(SettingDescriptorDto descriptor, string? value)
+	{
+		if (descriptor.IsReadOnly == true)
+			return;
+
+		// an empty value means "use the value from the configuration files"
+		Values[descriptor.Key!] = string.IsNullOrEmpty(value) ? null : value;
+
+		await OnChanged.InvokeAsync();
+	}
+
+}

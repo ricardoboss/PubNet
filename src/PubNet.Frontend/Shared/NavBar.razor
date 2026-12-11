@@ -16,6 +16,9 @@
 				@switch (Authenticated)
 				{
 					case true:
+						<OnlyAdmin>
+							<NavLink Href="/admin">Administration</NavLink>
+						</OnlyAdmin>
 						<NavLink Href="@("/authors/" + UserName)" title="@UserName" class="pubnet-account-name">@UserName</NavLink>
 						<NavLink Href="/logout">Logout</NavLink>
 						break;

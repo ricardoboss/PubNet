@@ -31,5 +31,29 @@ public static class AuthenticationServiceExtensions
 				return false;
 			}
 		}
+
+		/// <summary>
+		/// Determines if the currently authenticated author is an administrator.
+		/// </summary>
+		/// <remarks>
+		/// This is a predicate callers use to decide what to show, so it fails closed: when the current author
+		/// cannot be determined - not authenticated, or the API could not be reached - the answer is
+		/// <see langword="false"/> rather than an exception. Cancellation still propagates.
+		/// </remarks>
+		/// <param name="cancellationToken">A token to cancel the asynchronous request</param>
+		/// <returns><see langword="true"/> if the currently authenticated author is an administrator, <see langword="false"/> if not</returns>
+		public async Task<bool> IsAdminAsync(CancellationToken cancellationToken = default)
+		{
+			try
+			{
+				var self = await authenticationService.GetSelfAsync(cancellationToken: cancellationToken);
+
+				return self.IsAdmin == true;
+			}
+			catch (PubNetSdkException)
+			{
+				return false;
+			}
+		}
 	}
 }

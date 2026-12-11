@@ -1,0 +1,169 @@
+@page "/admin"
+@using MudBlazor
+@inject IAdminService AdminService
+@inject IAuthenticationService Auth
+@inject AlertService Alerts
+@inject NavigationManager Nav
+
+<PageTitle>Administration</PageTitle>
+
+<MudContainer MaxWidth="MudBlazor.MaxWidth.Large" Class="py-4">
+	<MudText Typo="Typo.h4" HtmlTag="h1">Administration</MudText>
+	@if (_loading)
+	{
+		<MudProgressLinear Indeterminate="true" aria-label="Loading administration"/>
+	}
+	else if (!_isAdmin)
+	{
+		<MudAlert Severity="Severity.Warning">You need to be an admin to see this page.</MudAlert>
+	}
+	else
+	{
+		<div class="admin-feedback" aria-live="polite">
+			@if (Error is not null)
+			{
+				<MudAlert Severity="Severity.Error">@Error</MudAlert>
+			}
+			else if (Success is not null)
+			{
+				<MudAlert Severity="Severity.Success">@Success</MudAlert>
+			}
+		</div>
+		<MudTabs>
+			<MudTabPanel Text="Settings">
+				<MudStack Spacing="2" Class="pa-3">
+					<MudText>Environment settings are read-only. Clearing an editable value restores its configuration-file default.</MudText>
+					<SettingsForm Descriptors="@_settings" Values="@_changes" OnChanged="@StateHasChanged"/>
+					<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@SaveSettings" Disabled="@(_busy || _changes.Count == 0)">
+						Save settings
+					</MudButton>
+				</MudStack>
+			</MudTabPanel>
+			<MudTabPanel Text="Authors">
+				<MudSimpleTable Striped="true" Dense="true" Class="mt-3">
+					<thead>
+						<tr><th>Username</th><th>Name</th><th>Registered</th><th>Role</th><th>Actions</th></tr>
+					</thead>
+					<tbody>
+						@foreach (var author in _authors)
+						{
+							<tr>
+								<td><AuthorLink Username="@author.UserName"/></td>
+								<td>@author.Name</td>
+								<td>@author.RegisteredAt.Humanize()</td>
+								<td>@(author.IsAdmin == true ? "Admin" : "Author")</td>
+								<td>
+									<MudButton Size="Size.Small" Variant="Variant.Text" Disabled="@_busy"
+									           OnClick="@(() => SetRole(author, author.IsAdmin != true))">
+										@(author.IsAdmin == true ? "Demote" : "Promote to admin")
+									</MudButton>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</MudSimpleTable>
+			</MudTabPanel>
+		</MudTabs>
+	}
+</MudContainer>
+
+@code {
+
+	private bool _loading = true;
+
+	private bool _isAdmin;
+
+	private bool _busy;
+
+	private IReadOnlyList<SettingDescriptorDto> _settings = [];
+
+	private readonly Dictionary<string, string?> _changes = [];
+
+	private IReadOnlyList<AuthorDto> _authors = [];
+
+	private string? Error { get; set; }
+
+	private string? Success { get; set; }
+
+	protected override async Task OnInitializedAsync()
+	{
+		await base.OnInitializedAsync();
+
+		_isAdmin = await Auth.IsAdminAsync();
+		if (_isAdmin)
+			await Reload();
+
+		_loading = false;
+	}
+
+	private async Task Reload()
+	{
+		_settings = await AdminService.GetSettingsAsync() ?? [];
+		_authors = (await AdminService.GetAuthorsAsync())?.Authors ?? [];
+
+		_changes.Clear();
+	}
+
+	private async Task SaveSettings()
+	{
+		Error = null;
+		Success = null;
+		_busy = true;
+
+		try
+		{
+			await AdminService.UpdateSettingsAsync(_changes);
+
+			Success = "Settings saved.";
+
+			await Reload();
+		}
+		catch (PubNetSdkException e)
+		{
+			Error = e.Message;
+		}
+		finally
+		{
+			_busy = false;
+		}
+	}
+
+	private async Task SetRole(AuthorDto author, bool isAdmin)
+	{
+		var action = isAdmin ? "promote" : "demote";
+		if (!await Alerts.Confirm($"Really {action} {author.UserName}?"))
+			return;
+
+		var demotingSelf = !isAdmin && await Auth.IsSelfAsync(author.UserName!);
+
+		Error = null;
+		Success = null;
+		_busy = true;
+
+		try
+		{
+			await AdminService.SetAuthorRoleAsync(author.UserName!, isAdmin);
+
+			// an admin demoting themselves loses access to this page; reload so the cached profile is refetched
+			if (demotingSelf)
+			{
+				Nav.NavigateTo("/", true);
+
+				return;
+			}
+
+			Success = $"{author.UserName} is now {(isAdmin ? "an admin" : "a regular author")}.";
+
+			await Reload();
+		}
+		catch (PubNetSdkException e)
+		{
+			Error = e.Message;
+		}
+		finally
+		{
+			_busy = false;
+		}
+	}
+
+}
