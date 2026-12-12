@@ -1,6 +1,5 @@
 @using MudBlazor
 @inject IPackagesService PackagesService
-@inject AlertService Alert
 @inject IDialogService Dialogs
 @inject NavigationManager Nav
 
@@ -52,9 +51,11 @@
 
 	private async Task OnDiscontinueClicked()
 	{
-		if (Package is null) return;
+		if (Package?.Name is not { } packageName) return;
 
-		var replacement = await Alert.Prompt($"Are you sure you want to discontinue {Package.Name}? This change cannot be undone.\r\n\r\nYou can suggest a replacement package here:");
+		var replacement = await ConfirmationDialog.AskForTextAsync(Dialogs, $"Discontinue {packageName}?",
+			"This cannot be undone. You can optionally suggest a replacement package.",
+			"Discontinue package", "Replacement package (optional)", destructive: true);
 		if (replacement is null)
 			return;
 
@@ -64,7 +65,7 @@
 
 		try
 		{
-			await PackagesService.DiscontinuePackageAsync(Package.Name, replacement);
+			await PackagesService.DiscontinuePackageAsync(packageName, string.IsNullOrWhiteSpace(replacement) ? null : replacement);
 
 			await OnInfo.InvokeAsync($"Package {Package.Name} has been marked as discontinued.");
 

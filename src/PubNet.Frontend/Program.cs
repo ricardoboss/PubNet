@@ -48,8 +48,7 @@ builder.Services.AddMudServices();
 builder.Services
 	.AddSingleton<TextGenerator>()
 	.AddScoped<OnboardingService>()
-	.AddScoped<ClipboardService>()
-	.AddScoped<AlertService>();
+	.AddScoped<ClipboardService>();
 
 var app = builder.Build();
 

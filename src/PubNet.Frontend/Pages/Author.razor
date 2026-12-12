@@ -4,7 +4,7 @@
 @inject IAuthenticationService Auth
 @inject IAuthorService AuthorService
 @inject IPackagesService Packages
-@inject AlertService Alert
+@inject IDialogService Dialogs
 
 <PageTitle>Package author @Username</PageTitle>
 
@@ -185,7 +185,9 @@
 		AuthorSuccess = null;
 		AuthorError = null;
 
-		var confirmation = await Alert.Prompt("Are you sure? All your packages remain but will be disconnected from your username.\r\n\r\nPlease enter your password to confirm:");
+		var confirmation = await ConfirmationDialog.AskForTextAsync(Dialogs, "Delete your account?",
+			"Your packages will remain but will no longer be linked to your username.",
+			"Delete account", "Password", InputType.Password, destructive: true);
 		if (string.IsNullOrWhiteSpace(confirmation))
 			return;
 
