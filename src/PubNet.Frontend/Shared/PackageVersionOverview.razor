@@ -71,34 +71,10 @@ else
 						<MudStack Spacing="2">
 							<MudText Typo="Typo.h6" HtmlTag="h2">Description</MudText>
 							<MudText>@Version.Pubspec.Description</MudText>
-							<MudText Typo="Typo.h6" HtmlTag="h2">Dependencies</MudText>
-							@if (Version.Pubspec.Dependencies is null or { AdditionalData.Count: 0 })
-							{
-								<MudText><em>No dependencies.</em></MudText>
-							}
-							else
-							{
-								<ul>
-									@foreach (var dependency in Version.Pubspec.Dependencies.AdditionalData.Keys)
-									{
-										<li><PackageLink PackageName="@dependency"/></li>
-									}
-								</ul>
-							}
-							<MudText Typo="Typo.h6" HtmlTag="h2">Dev Dependencies</MudText>
-							@if (Version.Pubspec.DevDependencies is null or { AdditionalData.Count: 0 })
-							{
-								<MudText><em>No dev dependencies.</em></MudText>
-							}
-							else
-							{
-								<ul>
-									@foreach (var dependency in Version.Pubspec.DevDependencies.AdditionalData.Keys)
-									{
-										<li><PackageLink PackageName="@dependency"/></li>
-									}
-								</ul>
-							}
+							<PackageDependencyList Heading="Dependencies" EmptyMessage="No dependencies."
+								Items="@(Version.Pubspec?.Dependencies?.AdditionalData.Keys)"/>
+							<PackageDependencyList Heading="Dev Dependencies" EmptyMessage="No dev dependencies."
+								Items="@(Version.Pubspec?.DevDependencies?.AdditionalData.Keys)"/>
 						</MudStack>
 					</MudCardContent>
 				</MudCard>
