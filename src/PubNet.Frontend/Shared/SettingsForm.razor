@@ -9,7 +9,12 @@
 
 	@foreach (var descriptor in group)
 	{
-		@if (descriptor.IsReadOnly == true)
+		@if (descriptor.IsReadOnly == true && descriptor.Kind == SettingKind.Boolean)
+		{
+			<MudCheckBox T="bool" Label="@($"{descriptor.Label} (Set by the server environment)")"
+			             Value="@(bool.TryParse(descriptor.Value, out var value) && value)" Disabled="true"/>
+		}
+		else if (descriptor.IsReadOnly == true)
 		{
 			<MudTextField T="string" Label="@descriptor.Label" Value="@GetText(descriptor)"
 			              ReadOnly="true" HelperText="Set by the server environment"/>
