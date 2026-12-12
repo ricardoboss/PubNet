@@ -208,6 +208,33 @@ public class PackageVersionSourceTests
 		storage.Verify(s => s.GetDocsAsync("contoso", "1.0.0", It.IsAny<CancellationToken>()), Times.Exactly(2));
 	}
 
+	[Test]
+	public async Task DeletingTheInactiveLocalArchiveLeavesTheMirrorAvailable()
+	{
+		using var env = new TestEnvironment();
+		var owner = await env.AddAuthorAsync("owner", Role.Default);
+		var context = new ApplicationRequestContext { Author = owner };
+		await AddPackage(env, owner);
+
+		var storage = new Mock<IPackageStorageProvider>(MockBehavior.Strict);
+		storage.Setup(s => s.DeletePackageVersionAsync("contoso", "1.0.0", It.IsAny<CancellationToken>()))
+			.Returns(Task.CompletedTask);
+		var controller = Controller(env, new FixtureUpstream(), storage.Object);
+		Assert.That(await controller.EnableLocalPatches("contoso", context), Is.TypeOf<NoContentResult>());
+		Assert.That(await controller.SetVersionSource("contoso", "1.0.0", new(true, UpstreamHash), context),
+			Is.TypeOf<NoContentResult>());
+
+		Assert.That(await controller.DeleteVersion("contoso", "1.0.0", context), Is.TypeOf<NoContentResult>());
+
+		Assert.That(env.Db.PackageVersions, Is.Empty);
+		var package = (await controller.GetByName("contoso") as OkObjectResult)?.Value as PackageDto;
+		Assert.That(package?.LocalPatchesEnabled, Is.True);
+		Assert.That(package?.Versions?.Single(v => v.Version == "1.0.0").Mirrored, Is.True);
+		Assert.That((await controller.GetVersionArchive("contoso", "1.0.0") as RedirectResult)?.Url,
+			Is.EqualTo(UpstreamArchive));
+		storage.Verify(s => s.DeletePackageVersionAsync("contoso", "1.0.0", It.IsAny<CancellationToken>()), Times.Once);
+	}
+
 	private static PackagesController Controller(TestEnvironment env, FixtureUpstream fixture,
 		IPackageStorageProvider? storage = null)
 	{

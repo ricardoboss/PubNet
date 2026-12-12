@@ -94,7 +94,26 @@ else
 	</MudGrid>
 }
 
-<MudDialog @bind-Visible="_confirmSourceSwitch" Options="@SourceDialogOptions">
+<MudDialog @bind-Visible="_confirmDeleteVersion" Options="@VersionDialogOptions">
+	<TitleContent>@(LocalPatchesEnabled ? "Delete local version?" : "Delete version?")</TitleContent>
+	<DialogContent>
+		<MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">
+			This permanently deletes the local archive for <strong>@Package?.Name @_versionToDelete</strong>.
+			@if (LocalPatchesEnabled)
+			{
+				<text>Any mirrored copy stays available.</text>
+			}
+		</MudAlert>
+	</DialogContent>
+	<DialogActions>
+		<MudButton OnClick="() => _confirmDeleteVersion = false">Cancel</MudButton>
+		<MudButton Variant="Variant.Filled" Color="Color.Error" OnClick="ConfirmDeleteVersionAsync">
+			@(LocalPatchesEnabled ? "Delete local" : "Delete")
+		</MudButton>
+	</DialogActions>
+</MudDialog>
+
+<MudDialog @bind-Visible="_confirmSourceSwitch" Options="@VersionDialogOptions">
 	<TitleContent>Change version source?</TitleContent>
 	<DialogContent>
 		@if (_sourceToConfirm is { } source)
@@ -205,8 +224,10 @@ else
 												<MudButton Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Warning"
 												           OnClick="() => OnRetractVersionClicked(version.Version)" Disabled="@Editing">Retract</MudButton>
 											}
-											<MudButton Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Error"
-											           OnClick="() => OnDeleteVersionClicked(version.Version)" Disabled="@Editing">Delete</MudButton>
+										}
+										@if (version.Mirrored is not true || FindSourceChoice(version.Version) is not null)
+										{
+											@DeleteVersionAction(version.Version)
 										}
 									</div>
 								</td>
@@ -222,7 +243,12 @@ else
 							{
 								<td>Mirrored version unavailable</td>
 							}
-							<td>@VersionSourceAction(source)</td>
+							<td>
+								<div class="d-flex flex-nowrap align-center gap-1" style="white-space: nowrap;">
+									@VersionSourceAction(source)
+									@DeleteVersionAction(source.Version)
+								</div>
+							</td>
 						</tr>
 					}
 					@if (versions.Count > visibleVersions.Count)
@@ -295,7 +321,13 @@ else
 		@(source.UseUpstream is true ? "Use local" : "Use mirrored")
 	</MudButton>;
 
-	private static readonly DialogOptions SourceDialogOptions = new()
+	private RenderFragment DeleteVersionAction(string? version) => @<MudButton
+		Size="Size.Small" Color="Color.Error" Disabled="@(Editing || version is null)"
+		OnClick="() => RequestDeleteVersion(version)">
+		@(LocalPatchesEnabled ? "Delete local" : "Delete")
+	</MudButton>;
+
+	private static readonly DialogOptions VersionDialogOptions = new()
 	{
 		BackdropClick = false,
 		CloseOnEscapeKey = true,
@@ -458,12 +490,24 @@ else
 		}
 	}
 
-	private async Task OnDeleteVersionClicked(string version)
-	{
-		if (Package is null) return;
+	private bool _confirmDeleteVersion;
+	private string? _versionToDelete;
 
-		var confirmed = await Alert.Confirm($"Are you sure you want to delete {Package.Name}: {version}? This cannot be undone.");
-		if (!confirmed)
+	private void RequestDeleteVersion(string? version)
+	{
+		if (version is null)
+			return;
+
+		_versionToDelete = version;
+		_confirmDeleteVersion = true;
+	}
+
+	private async Task ConfirmDeleteVersionAsync()
+	{
+		var version = _versionToDelete;
+		_versionToDelete = null;
+		_confirmDeleteVersion = false;
+		if (Package?.Name is not { } packageName || version is null)
 			return;
 
 		await OnInfo.InvokeAsync(null);
@@ -472,11 +516,10 @@ else
 
 		try
 		{
-			await PackagesService.DeletePackageVersionAsync(Package.Name, version);
-
-			await OnInfo.InvokeAsync($"Version {version} has been deleted.");
+			await PackagesService.DeletePackageVersionAsync(packageName, version);
 
 			await OnPackageChanged.InvokeAsync();
+			await OnInfo.InvokeAsync($"Local version {version} has been deleted.");
 		}
 		catch (Exception e)
 		{
@@ -484,7 +527,7 @@ else
 		}
 		finally
 		{
-			Editing = false;
+			await OnEditing.InvokeAsync(false);
 		}
 	}
 
