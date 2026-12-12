@@ -53,6 +53,7 @@ public static class PubNetServiceCollectionExtensions
 			services.TryAddScoped<PubNetApiClient>();
 
 			services.TryAddScoped<IPackagesService, ApiPackagesService>();
+			services.TryAddScoped<IPackageVersionSourcesService, ApiPackageVersionSourcesService>();
 			services.TryAddScoped<IAnalysisService, ApiAnalysisService>();
 			services.TryAddScoped<IAuthenticationService, ApiAuthenticationService>();
 			services.TryAddScoped<IAuthorService, ApiAuthorService>();

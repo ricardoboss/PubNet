@@ -53,6 +53,8 @@ public class PubNetContext : DbContext, IDesignTimeDbContextFactory<PubNetContex
 
 	public DbSet<PackageVersion> PackageVersions { get; set; } = null!;
 
+	public DbSet<LocalPatchPackage> LocalPatchPackages { get; set; } = null!;
+
 	public DbSet<Author> Authors { get; set; } = null!;
 
 	public DbSet<PendingArchive> PendingArchives { get; set; } = null!;

@@ -7,6 +7,7 @@ using PubNet.SDK.Generated.Models;
 using PubNet.SDK.Generated.Packages.Item.Versions.Item.Analysis;
 using PubNet.SDK.Generated.Packages.Item.Versions.Item.Docs;
 using PubNet.SDK.Generated.Packages.Item.Versions.Item.Retract;
+using PubNet.SDK.Generated.Packages.Item.Versions.Item.Source;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -34,6 +35,11 @@ namespace PubNet.SDK.Generated.Packages.Item.Versions.Item
         public global::PubNet.SDK.Generated.Packages.Item.Versions.Item.Retract.RetractRequestBuilder Retract
         {
             get => new global::PubNet.SDK.Generated.Packages.Item.Versions.Item.Retract.RetractRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The source property</summary>
+        public global::PubNet.SDK.Generated.Packages.Item.Versions.Item.Source.SourceRequestBuilder Source
+        {
+            get => new global::PubNet.SDK.Generated.Packages.Item.Versions.Item.Source.SourceRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::PubNet.SDK.Generated.Packages.Item.Versions.Item.WithVersionItemRequestBuilder"/> and sets the default values.

@@ -22,15 +22,16 @@
 			else
 			{
 				<MudText Typo="Typo.subtitle1">
-					Published by <AuthorLink Username="@AuthorUserName"/>
+					@(AuthorUserName is null ? "Published by" : "Package owner:") <AuthorLink Username="@AuthorUserName"/>
 					@if (Version is not null)
 					{
 						@:&nbsp;
-						<abbr title="@Version.Published.ToString()">@(Version.Published.Humanize())</abbr>
+						<PublicationTime Timestamp="@Version.Published"/>
 					}
 				</MudText>
 			}
 			<AnalysisBadges PackageDto="@Package" PackageVersionDto="@Version"/>
+
 		</MudStack>
 	</MudCardContent>
 </MudCard>
@@ -46,5 +47,7 @@
 
 	private string Title => PackageName + (Version is null ? string.Empty : $": {Version.Version}");
 
-	private string? AuthorUserName => Package?.Author?.UserName;
+			private string? AuthorUserName => (Version?.Mirrored ?? Package?.Mirrored) is true
+		? null
+		: Package?.Author?.UserName;
 }

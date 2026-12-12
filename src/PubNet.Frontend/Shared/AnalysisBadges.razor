@@ -6,9 +6,12 @@
 <div class="d-flex flex-wrap align-center gap-1">
 	@if (Mirrored)
 	{
-		<a href="@("https://pub.dev/packages/" + PackageName)" target="_blank" rel="noopener noreferrer">
-			<MudChip T="string" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Secondary">Mirrored from pub.dev</MudChip>
-		</a>
+		<MudChip T="string" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Secondary">Mirrored</MudChip>
+	}
+
+	@if (PackageDto?.LocalPatchesEnabled is true && PackageVersionDto is not null && !Mirrored)
+	{
+		<MudChip T="string" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Warning">Local Package</MudChip>
 	}
 
 	@if (AnalysisDto?.DocumentationHref is not null)
@@ -77,9 +80,8 @@
 
 	private PackageVersionAnalysisDto? AnalysisDto { get; set; }
 
-	private string? PackageName => PackageDto?.Name ?? PackageVersionDto?.Pubspec?.Name;
 
-	private bool Mirrored => PackageDto?.Mirrored ?? false;
+	private bool Mirrored => PackageVersionDto?.Mirrored ?? PackageDto?.Mirrored ?? false;
 
 	private bool IsDiscontinued => PackageDto?.IsDiscontinued ?? false;
 
@@ -98,7 +100,7 @@
 
 		if (PackageVersionDto is null) return;
 
-		if (!(PackageDto?.Mirrored ?? false))
+		if (!Mirrored)
 		{
 			try
 			{

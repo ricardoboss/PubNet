@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using PubNet.SDK.Abstractions;
+using PubNet.SDK.Generated;
 using PubNet.SDK.Generated.Models;
 using PubNet.SDK.Services;
 
@@ -82,6 +83,30 @@ public class CachingPackagesServiceTests
 
 		inner.Verify(s => s.GetPackagesByAuthorAsync("ricardoboss", It.IsAny<CancellationToken>()),
 			Times.Exactly(2), $"author packages were still cached after {label}");
+	}
+
+	[TestCase(false)]
+	[TestCase(true)]
+	public async Task TestVersionSourceWritesRefreshPackageAndArchiveMetadata(bool switchSource)
+	{
+		const string package = "pkg";
+		const string version = "1.0.0";
+		var (caching, inner) = Create();
+		var sources = new ApiPackageVersionSourcesService(new PubNetApiClient(new SuccessfulRequestAdapter()), caching);
+
+		await caching.GetPackageAsync(package, true);
+		await caching.GetPackageVersionAsync(package, version);
+
+		if (switchSource)
+			await sources.SetAsync(package, version, true, "upstream-hash");
+		else
+			await sources.EnableLocalPatchesAsync(package);
+
+		await caching.GetPackageAsync(package, true);
+		await caching.GetPackageVersionAsync(package, version);
+
+		inner.Verify(s => s.GetPackageAsync(package, true, It.IsAny<CancellationToken>()), Times.Exactly(2));
+		inner.Verify(s => s.GetPackageVersionAsync(package, version, It.IsAny<CancellationToken>()), Times.Exactly(2));
 	}
 
 	private static IEnumerable<TestCaseData> MutatingCalls()

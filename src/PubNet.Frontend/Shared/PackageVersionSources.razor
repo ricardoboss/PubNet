@@ -1,0 +1,118 @@
+@using MudBlazor
+@inject IPackageVersionSourcesService Sources
+@inject NavigationManager Nav
+
+<div class="d-flex flex-wrap align-center gap-1">
+	@if (!Enabled)
+	{
+		<MudButton Variant="Variant.Filled" Size="Size.Small" Color="Color.Primary" OnClick="RequestEnableAsync" Disabled="@_busy">Enable local patches</MudButton>
+	}
+	else
+	{
+		<MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Error" OnClick="() => _confirmDisable = true" Disabled="@_busy">Disable local patches</MudButton>
+	}
+</div>
+@if (_error is not null)
+{
+	<MudAlert Severity="Severity.Error">@_error</MudAlert>
+}
+
+<MudDialog @bind-Visible="_confirmEnable" Options="@PatchDialogOptions">
+	<TitleContent>Enable local patches?</TitleContent>
+	<DialogContent>
+		<MudText>PubNet will look up <strong>@PackageName</strong> in the configured mirror and link it if found.</MudText>
+	</DialogContent>
+	<DialogActions>
+		<MudButton OnClick="() => _confirmEnable = false">Cancel</MudButton>
+		<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="EnableAsync">Enable local patches</MudButton>
+	</DialogActions>
+</MudDialog>
+
+<MudDialog @bind-Visible="_confirmDisable" Options="@PatchDialogOptions">
+	<TitleContent>Disable local patches?</TitleContent>
+	<DialogContent>
+		<MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">
+			This permanently deletes all locally hosted versions of <strong>@PackageName</strong>.
+			PubNet will only serve upstream versions of this package.
+		</MudAlert>
+	</DialogContent>
+	<DialogActions>
+		<MudButton OnClick="() => _confirmDisable = false">Cancel</MudButton>
+		<MudButton Variant="Variant.Filled" Color="Color.Error" OnClick="DisableAsync">Disable and delete</MudButton>
+	</DialogActions>
+</MudDialog>
+
+@code {
+	[Parameter, EditorRequired]
+	public string PackageName { get; set; } = null!;
+
+	[Parameter]
+	public EventCallback OnChanged { get; set; }
+
+	[Parameter]
+	public bool Enabled { get; set; }
+
+	[Parameter]
+	public bool IsMirrored { get; set; }
+
+	private string? _error;
+	private bool _busy;
+	private bool _confirmEnable;
+	private bool _confirmDisable;
+	private static readonly DialogOptions PatchDialogOptions = new()
+	{
+		BackdropClick = false,
+		CloseOnEscapeKey = true,
+		MaxWidth = MaxWidth.Small,
+	};
+
+	private Task RequestEnableAsync()
+	{
+		if (IsMirrored)
+			return EnableAsync();
+
+		_confirmEnable = true;
+		return Task.CompletedTask;
+	}
+
+	private async Task EnableAsync()
+	{
+		_confirmEnable = false;
+		_busy = true;
+		_error = null;
+		try
+		{
+			await Sources.EnableLocalPatchesAsync(PackageName);
+			await OnChanged.InvokeAsync();
+		}
+		catch (PubNetSdkException)
+		{
+			_error = "Could not enable local patches. Check that the configured upstream serves this package.";
+		}
+		finally
+		{
+			_busy = false;
+		}
+	}
+
+	private async Task DisableAsync()
+	{
+		_confirmDisable = false;
+		_busy = true;
+		_error = null;
+		try
+		{
+			await Sources.DisableLocalPatchesAsync(PackageName);
+			Nav.NavigateTo($"/packages/{PackageName}", forceLoad: true);
+		}
+		catch (PubNetSdkException)
+		{
+			_error = "Could not disable local patches.";
+		}
+		finally
+		{
+			_busy = false;
+		}
+	}
+
+}

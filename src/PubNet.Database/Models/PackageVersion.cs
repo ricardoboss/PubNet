@@ -13,6 +13,9 @@ public class PackageVersion
 
 	public bool Retracted { get; set; }
 
+	// Only explicit upstream selections are persisted; null preserves local behavior.
+	public bool? UseUpstream { get; set; }
+
 	public string ArchiveUrl { get; set; } = string.Empty;
 
 	[MaxLength(64)]

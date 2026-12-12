@@ -18,7 +18,8 @@
 			OnInfo="i => Info = i"
 			OnEditing="e => Editing = e"
 			Editing="@Editing"
-			OnPackageChanged="ReloadPackage"/>
+			OnPackageChanged="ReloadPackage"
+			@bind-ActiveTabIndex="ActiveTabIndex"/>
 	}
 
 	<div aria-live="polite">
@@ -27,13 +28,6 @@
 			<MudAlert Severity="Severity.Error">
 				<strong>Whoops!</strong> @Error
 			</MudAlert>
-
-			@if (ShowUpstreamLink)
-			{
-				<MudText>
-					Maybe you can find this package at pub.dev instead: <a href="@("https://pub.dev/packages/" + PackageName)">pub.dev/packages/@PackageName</a>
-				</MudText>
-			}
 		}
 
 		@if (Info is not null)
@@ -61,12 +55,14 @@
 
 	private bool Editing { get; set; }
 
-	private bool ShowUpstreamLink { get; set; }
+	private int ActiveTabIndex { get; set; }
+
 
 	protected override async Task OnParametersSetAsync()
 	{
 		await base.OnParametersSetAsync();
 
+		ActiveTabIndex = 0;
 		await ReloadPackage();
 	}
 
@@ -76,7 +72,6 @@
 		PackageModel = null;
 		PackageVersionModel = null;
 		Editing = false;
-		ShowUpstreamLink = false;
 
 		if (PackageName is not { } packageName)
 			return;
@@ -91,7 +86,6 @@
 			if (package is null)
 			{
 				Error = "Package not found.";
-				ShowUpstreamLink = true;
 				return;
 			}
 
@@ -103,7 +97,7 @@
 			if (requestedVersion is not null && PackageVersionModel is null)
 				Error = $"Version {requestedVersion} was not found.";
 
-			if (!(package.Mirrored ?? false))
+			if (package.Mirrored is not true)
 			{
 				// Analysis badges may load after the page is usable.
 				_ = PrefetchAnalysesAsync(package);
@@ -125,7 +119,7 @@
 
 		foreach (var version in package.Versions.OrderByDescending(v => v.Published).Take(10))
 		{
-			if (version.Version is null)
+			if (version.Version is null || version.Mirrored is true)
 				continue;
 
 			try

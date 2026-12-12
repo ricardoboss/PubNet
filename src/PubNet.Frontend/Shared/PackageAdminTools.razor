@@ -1,0 +1,109 @@
+@using MudBlazor
+@inject IPackagesService PackagesService
+@inject AlertService Alert
+@inject NavigationManager Nav
+
+@if (Package?.Name is { } sourcePackage && (CanManage || IsMirrored))
+{
+	<MudCard>
+		<MudCardContent>
+			<MudStack Spacing="2">
+				<MudText Typo="Typo.h6" HtmlTag="h2">Package Admin Tools</MudText>
+				@if (CanManage && !LocalPatchesEnabled)
+				{
+					<PackageAdminToolbar Package="@Package"
+					                     Editing="@Editing"
+					                     OnDeleteClicked="OnDeleteClicked"
+					                     OnDiscontinueClicked="OnDiscontinueClicked"/>
+				}
+				<PackageVersionSources @key="sourcePackage" PackageName="@sourcePackage" IsMirrored="@IsMirrored"
+				                       Enabled="@(Package.LocalPatchesEnabled is true)" OnChanged="OnPackageChanged"/>
+			</MudStack>
+		</MudCardContent>
+	</MudCard>
+}
+
+@code {
+	[Parameter, EditorRequired]
+	public PackageDto Package { get; set; } = null!;
+
+	[Parameter]
+	public bool CanManage { get; set; }
+
+	[Parameter]
+	public bool Editing { get; set; }
+
+	[Parameter]
+	public EventCallback<bool> OnEditing { get; set; }
+
+	[Parameter]
+	public EventCallback<string?> OnError { get; set; }
+
+	[Parameter]
+	public EventCallback<string?> OnInfo { get; set; }
+
+	[Parameter]
+	public EventCallback OnPackageChanged { get; set; }
+
+	private bool IsMirrored => Package.Mirrored is true;
+
+	private bool LocalPatchesEnabled => Package.LocalPatchesEnabled is true;
+
+	private async Task OnDiscontinueClicked()
+	{
+		if (Package is null) return;
+
+		var replacement = await Alert.Prompt($"Are you sure you want to discontinue {Package.Name}? This change cannot be undone.\r\n\r\nYou can suggest a replacement package here:");
+		if (replacement is null)
+			return;
+
+		await OnInfo.InvokeAsync(null);
+		await OnError.InvokeAsync(null);
+		await OnEditing.InvokeAsync(true);
+
+		try
+		{
+			await PackagesService.DiscontinuePackageAsync(Package.Name, replacement);
+
+			await OnInfo.InvokeAsync($"Package {Package.Name} has been marked as discontinued.");
+
+			await OnPackageChanged.InvokeAsync();
+		}
+		catch (Exception e)
+		{
+			await OnError.InvokeAsync(e.Message);
+		}
+		finally
+		{
+			await OnEditing.InvokeAsync(false);
+		}
+	}
+
+	private async Task OnDeleteClicked()
+	{
+		if (Package is null) return;
+
+		var confirmed = await Alert.Confirm("Are you sure? All versions will be deleted and you can no longer 'pub get' it.");
+		if (!confirmed)
+			return;
+
+		await OnInfo.InvokeAsync(null);
+		await OnError.InvokeAsync(null);
+		await OnEditing.InvokeAsync(true);
+
+		try
+		{
+			await PackagesService.DeletePackageAsync(Package.Name);
+
+			Nav.NavigateTo("/?message=package-deleted");
+		}
+		catch (Exception e)
+		{
+			await OnError.InvokeAsync(e.Message);
+		}
+		finally
+		{
+			await OnEditing.InvokeAsync(false);
+		}
+	}
+}

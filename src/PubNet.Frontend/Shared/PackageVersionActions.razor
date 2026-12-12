@@ -1,0 +1,47 @@
+@using MudBlazor
+
+<div class="d-flex flex-nowrap align-center gap-1" style="white-space: nowrap;">
+	@if (Source is { } source)
+	{
+		<MudButton Size="Size.Small" Color="Color.Primary" Disabled="@Editing" OnClick="() => OnSwitch.InvokeAsync(source)">
+			@(source.UseUpstream is true ? "Use local" : "Use mirrored")
+		</MudButton>
+	}
+	@if (Version is { Mirrored: not true, Retracted: false })
+	{
+		<MudButton Size="Size.Small" Color="Color.Warning" Disabled="@Editing" OnClick="() => OnRetract.InvokeAsync(VersionNumber)">
+			Retract
+		</MudButton>
+	}
+	@if (Version is { Mirrored: not true } || Source is not null)
+	{
+		<MudButton Size="Size.Small" Color="Color.Error" Disabled="@(Editing || VersionNumber is null)" OnClick="() => OnDelete.InvokeAsync(VersionNumber)">
+			@(LocalPatchesEnabled ? "Delete local" : "Delete")
+		</MudButton>
+	}
+</div>
+
+@code {
+	[Parameter]
+	public PackageVersionDto? Version { get; set; }
+
+	[Parameter]
+	public PackageVersionSourceDto? Source { get; set; }
+
+	[Parameter]
+	public bool Editing { get; set; }
+
+	[Parameter]
+	public bool LocalPatchesEnabled { get; set; }
+
+	[Parameter]
+	public EventCallback<PackageVersionSourceDto> OnSwitch { get; set; }
+
+	[Parameter]
+	public EventCallback<string?> OnRetract { get; set; }
+
+	[Parameter]
+	public EventCallback<string?> OnDelete { get; set; }
+
+	private string? VersionNumber => Version?.Version ?? Source?.Version;
+}
