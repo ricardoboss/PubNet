@@ -99,10 +99,7 @@ else
 	<DialogContent>
 		<MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">
 			This permanently deletes the local archive for <strong>@Package?.Name @_versionToDelete</strong>.
-			@if (LocalPatchesEnabled)
-			{
-				<text>Any mirrored copy stays available.</text>
-			}
+
 		</MudAlert>
 	</DialogContent>
 	<DialogActions>
