@@ -1,4 +1,8 @@
-﻿# v2.0.0
+﻿# Unreleased
+
+* Added an administration dashboard for instance settings and author roles. Administrators can manage packages and versions across the instance.
+
+# v2.0.0
 
 ## Upgrade from v1.2.1
 

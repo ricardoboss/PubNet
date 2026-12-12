@@ -22,6 +22,7 @@ public class AuthorDto
 			RegisteredAt = author.RegisteredAtUtc,
 			// not published: knowing who the admins are is a head start for an attacker
 			Role = includePrivateData ? author.Role : null,
+			IsAdmin = includePrivateData ? author.Role == PubNet.Database.Models.Role.Admin : null,
 			Packages = !ignorePackages && author.Packages.Count != 0
 				? author.Packages.Select(PackageDto.FromPackage)
 				: null,
@@ -44,6 +45,9 @@ public class AuthorDto
 	/// </summary>
 	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 	public Role? Role { get; init; }
+
+	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+	public bool? IsAdmin { get; init; }
 
 	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
 	public IEnumerable<PackageDto>? Packages { get; init; }
