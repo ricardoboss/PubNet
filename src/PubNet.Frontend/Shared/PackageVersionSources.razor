@@ -1,0 +1,114 @@
+@using MudBlazor
+@inject IPackageVersionSourcesService Sources
+@inject AlertService Alert
+
+<MudCard>
+	<MudCardContent>
+		<MudButton OnClick="ToggleAsync" Disabled="@_busy">@(_open ? "Hide version sources" : "Manage version sources")</MudButton>
+		@if (_open)
+		{
+			@if (_error is not null)
+			{
+				<MudAlert Severity="Severity.Error">@_error</MudAlert>
+			}
+			@if (_items is not null)
+			{
+				<MudSimpleTable Dense="true">
+					<thead>
+						<tr><th scope="col">Version</th><th scope="col">Source</th><th scope="col">Action</th></tr>
+					</thead>
+					<tbody>
+						@foreach (var entry in _items)
+						{
+							<tr>
+								<th scope="row"><code>@entry.Version</code></th>
+								<td>@SourceLabel(entry)</td>
+								<td>
+									@if (entry.Version is not null && (entry.UseUpstream is true || entry.UpstreamSha256 is not null))
+									{
+										<MudButton Size="Size.Small" Disabled="@_busy" OnClick="() => SwitchAsync(entry)">
+											@(entry.UseUpstream is true ? "Use local" : "Use upstream")
+										</MudButton>
+									}
+								</td>
+							</tr>
+						}
+					</tbody>
+				</MudSimpleTable>
+			}
+		}
+	</MudCardContent>
+</MudCard>
+
+@code {
+	[Parameter, EditorRequired]
+	public string PackageName { get; set; } = null!;
+
+	[Parameter]
+	public EventCallback OnChanged { get; set; }
+
+	private IReadOnlyList<PackageVersionSourceDto>? _items;
+	private string? _error;
+	private bool _open;
+	private bool _busy;
+
+	private static string SourceLabel(PackageVersionSourceDto entry)
+	{
+		return entry.UseUpstream is not true ? "Local" :
+			entry.UpstreamSha256 is null ? "Upstream (unavailable)" : "Upstream";
+	}
+
+	private async Task ToggleAsync()
+	{
+		_open = !_open;
+		if (!_open)
+			return;
+
+		_busy = true;
+		_error = null;
+		try
+		{
+			_items = await Sources.GetAsync(PackageName);
+		}
+		catch (PubNetSdkException)
+		{
+			_error = "Version sources could not be loaded.";
+		}
+		finally
+		{
+			_busy = false;
+		}
+	}
+
+	private async Task SwitchAsync(PackageVersionSourceDto entry)
+	{
+		if (entry.Version is not { } version)
+			return;
+
+		var useUpstream = entry.UseUpstream is not true;
+		var upstreamHash = entry.UpstreamSha256;
+		if (useUpstream && upstreamHash is null)
+			return;
+
+		if ((upstreamHash is null || !string.Equals(entry.LocalSha256, upstreamHash, StringComparison.OrdinalIgnoreCase)) &&
+			!await Alert.Confirm($"Switch {version} to {(useUpstream ? "upstream" : "local")}? The archive may change. Dart clients may still have the previous archive cached or locked."))
+			return;
+
+		_busy = true;
+		_error = null;
+		try
+		{
+			await Sources.SetAsync(PackageName, version, useUpstream, upstreamHash);
+			_items = await Sources.GetAsync(PackageName);
+			await OnChanged.InvokeAsync();
+		}
+		catch (PubNetSdkException)
+		{
+			_error = "Could not confirm the source change. Reopen version sources to check its current state.";
+		}
+		finally
+		{
+			_busy = false;
+		}
+	}
+}

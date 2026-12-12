@@ -18,7 +18,7 @@ namespace PubNet.Database.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.9")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -173,6 +173,9 @@ namespace PubNet.Database.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("Retracted")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool?>("UseUpstream")
                         .HasColumnType("boolean");
 
                     b.Property<string>("Version")

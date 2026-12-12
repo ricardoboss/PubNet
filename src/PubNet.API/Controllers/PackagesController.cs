@@ -88,7 +88,15 @@ public class PackagesController(
 		PackageDto dto;
 		if (package is not null)
 		{
-			dto = PackageDto.FromPackage(package);
+			if (package.Versions.Any(v => v.UseUpstream is true))
+			{
+				var upstream = await pubDevPackageProvider.TryGetPackage(name, cancellationToken, useCache: false);
+				dto = PackageDto.FromPackage(package, upstream, applyUpstreamOverrides: true);
+			}
+			else
+			{
+				dto = PackageDto.FromPackage(package);
+			}
 		}
 		else
 		{
@@ -222,11 +230,31 @@ public class PackagesController(
 					$"Package version not found: {name} {version}");
 			}
 
-			dto = PackageVersionDto.FromPackageVersion(packageVersion);
+			if (packageVersion.UseUpstream is true)
+			{
+				var upstream = await GetExactUpstreamVersion(name, version, cancellationToken);
+				if (upstream is null)
+					return Error<PackageVersionNotFoundErrorDto>(PubNetStatusCodes.Status404NotFound,
+						$"Selected upstream version unavailable: {name} {version}");
+
+				dto = upstream;
+			}
+			else
+			{
+				dto = PackageVersionDto.FromPackageVersion(packageVersion);
+			}
 		}
 
 		Response.Headers.ContentType = "application/vnd.pub.v2+json";
 		return Ok(dto);
+	}
+
+	private async Task<PackageVersionDto?> GetExactUpstreamVersion(string name, string version, CancellationToken token)
+	{
+		var upstream = await pubDevPackageProvider.TryGetVersion(name, version, token);
+		return upstream is not null && upstream.Version == version && upstream.PubSpec?.Name == name
+			? upstream
+			: null;
 	}
 
 	[HttpGet("{name}/versions/{version}/analysis")]
@@ -242,12 +270,74 @@ public class PackagesController(
 			.Include(nameof(Package.Versions) + "." + nameof(PackageVersion.Analysis))
 			.FirstOrDefaultAsync(cancellationToken);
 
-		var packageVersionAnalysis = package?.Versions.FirstOrDefault(v => v.Version == version)?.Analysis;
+		var localVersion = package?.Versions.FirstOrDefault(v => v.Version == version);
+		var packageVersionAnalysis = localVersion?.UseUpstream is true ? null : localVersion?.Analysis;
 		if (packageVersionAnalysis is null)
 			return Error<PackageVersionNotFoundErrorDto>(PubNetStatusCodes.Status404NotFound,
 				"Package, version or analysis not found: " + name + " version " + version);
 
 		return Ok(PackageVersionAnalysisDto.FromPackageVersionAnalysis(packageVersionAnalysis, includeReadme));
+	}
+
+	[HttpGet("{name}/version-sources")]
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(PackageVersionSourcesDto))]
+	[ProducesResponseType(PubNetStatusCodes.Status403Forbidden, Type = typeof(ForbiddenErrorDto))]
+	[ProducesResponseType(PubNetStatusCodes.Status404NotFound, Type = typeof(PackageNotFoundErrorDto))]
+	[ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
+	public async Task<IActionResult> GetVersionSources(string name, [FromServices] ApplicationRequestContext context,
+		CancellationToken cancellationToken = default)
+	{
+		var author = await context.RequireAuthorAsync(User, db, cancellationToken);
+		var package = await db.Packages.Include(p => p.Versions)
+			.FirstOrDefaultAsync(p => p.Name == name, cancellationToken);
+		if (package is null)
+			return Error<PackageNotFoundErrorDto>(PubNetStatusCodes.Status404NotFound, $"Package not found: {name}");
+
+		if (!author.CanManage(package))
+			return Error<ForbiddenErrorDto>(PubNetStatusCodes.Status403Forbidden, "You don't own this package");
+
+		var upstream = await pubDevPackageProvider.TryGetPackage(name, cancellationToken, useCache: false);
+		var versions = package.Versions.Select(local =>
+		{
+			var hosted = upstream?.Versions?.Find(v => v.Version == local.Version && v.PubSpec?.Name == name);
+			return new PackageVersionSourceDto(local.Version, local.UseUpstream is true,
+				local.ArchiveSha256, hosted?.ArchiveSha256);
+		}).ToList();
+
+		return Ok(new PackageVersionSourcesDto(versions));
+	}
+
+	[HttpPatch("{name}/versions/{version}/source")]
+	[ProducesResponseType(StatusCodes.Status204NoContent)]
+	[ProducesResponseType(PubNetStatusCodes.Status403Forbidden, Type = typeof(ForbiddenErrorDto))]
+	[ProducesResponseType(PubNetStatusCodes.Status404NotFound, Type = typeof(PackageVersionNotFoundErrorDto))]
+	[ProducesResponseType(StatusCodes.Status409Conflict, Type = typeof(ProblemDetails))]
+	public async Task<IActionResult> SetVersionSource(string name, string version, [FromBody] SetPackageVersionSourceDto dto,
+		[FromServices] ApplicationRequestContext context, CancellationToken cancellationToken = default)
+	{
+		var author = await context.RequireAuthorAsync(User, db, cancellationToken);
+		var package = await db.Packages.Include(p => p.Versions)
+			.FirstOrDefaultAsync(p => p.Name == name, cancellationToken);
+		var localVersion = package?.Versions.FirstOrDefault(v => v.Version == version);
+		if (package is null || localVersion is null)
+			return Error<PackageVersionNotFoundErrorDto>(PubNetStatusCodes.Status404NotFound,
+				$"Locally hosted version not found: {name} {version}");
+
+		if (!author.CanManage(package))
+			return Error<ForbiddenErrorDto>(PubNetStatusCodes.Status403Forbidden, "You don't own this package");
+
+		if (dto.UseUpstream)
+		{
+			var upstream = await GetExactUpstreamVersion(name, version, cancellationToken);
+			if (string.IsNullOrWhiteSpace(upstream?.ArchiveSha256) ||
+				!string.Equals(upstream.ArchiveSha256, dto.ExpectedUpstreamSha256, StringComparison.OrdinalIgnoreCase))
+				return Problem(statusCode: StatusCodes.Status409Conflict,
+					detail: "The upstream archive is unavailable or has changed. Check its current contents before switching.");
+		}
+
+		localVersion.UseUpstream = dto.UseUpstream ? true : null;
+		await db.SaveChangesAsync(cancellationToken);
+		return NoContent();
 	}
 
 	[HttpPatch("{name}/versions/{version}/retract")]
@@ -380,6 +470,19 @@ public class PackagesController(
 	public async Task<IActionResult> GetVersionArchive(string name, string version,
 		CancellationToken cancellationToken = default)
 	{
+		var useUpstream = await db.PackageVersions.AnyAsync(
+			v => v.PackageName == name && v.Version == version && v.UseUpstream == true, cancellationToken);
+		if (useUpstream)
+		{
+			var upstream = await GetExactUpstreamVersion(name, version, cancellationToken);
+			if (upstream is not null && Uri.TryCreate(upstream.ArchiveUrl, UriKind.Absolute, out var archiveUri) &&
+				archiveUri.Scheme is "http" or "https")
+				return Redirect(archiveUri.AbsoluteUri);
+
+			return Error<PackageVersionNotFoundErrorDto>(PubNetStatusCodes.Status404NotFound,
+				$"Selected upstream archive unavailable: {name} {version}");
+		}
+
 		try
 		{
 			var archiveEntry = await storageProvider.GetArchiveAsync(name, version, cancellationToken);

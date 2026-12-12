@@ -166,6 +166,11 @@ else
 	</MudGrid>
 }
 
+@if (ShowPackageAdminTools && Package?.Name is { } sourcePackage)
+{
+	<PackageVersionSources @key="sourcePackage" PackageName="@sourcePackage" OnChanged="OnPackageChanged"/>
+}
+
 @code {
 
 	[Parameter]

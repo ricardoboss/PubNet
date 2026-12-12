@@ -31,11 +31,12 @@ public class PubDevPackageProvider(IHttpClientFactory clientFactory)
 		}
 	}
 
-	public async Task<PackageDto?> TryGetPackage(string name, CancellationToken cancellationToken = default)
+	public async Task<PackageDto?> TryGetPackage(string name, CancellationToken cancellationToken = default,
+		bool useCache = true)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 
-		if (_packageCache.TryGetValue(name, out var existingDto)) return existingDto;
+		if (useCache && _packageCache.TryGetValue(name, out var existingDto)) return existingDto;
 
 		using var client = clientFactory.CreateClient(ClientName);
 
@@ -45,7 +46,7 @@ public class PubDevPackageProvider(IHttpClientFactory clientFactory)
 			if (dto is null) return null;
 
 			dto.Mirrored = true;
-			_packageCache[name] = dto;
+			if (useCache) _packageCache[name] = dto;
 
 			return dto;
 		}

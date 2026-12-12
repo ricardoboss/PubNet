@@ -1,0 +1,11 @@
+using PubNet.SDK.Generated.Models;
+
+namespace PubNet.SDK.Abstractions;
+
+public interface IPackageVersionSourcesService
+{
+	Task<IReadOnlyList<PackageVersionSourceDto>> GetAsync(string package, CancellationToken cancellationToken = default);
+
+	Task SetAsync(string package, string version, bool useUpstream, string? expectedUpstreamSha256,
+		CancellationToken cancellationToken = default);
+}
