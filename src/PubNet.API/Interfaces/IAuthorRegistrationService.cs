@@ -16,4 +16,6 @@ public interface IAuthorRegistrationService
 	/// The request is incomplete, or the username or e-mail address is already taken.
 	/// </exception>
 	Task<Author> RegisterAsync(RegisterRequestDto request, Role role, CancellationToken cancellationToken = default);
+
+	Task<Author> RegisterWithoutPasswordAsync(RegisterRequestDto request, CancellationToken cancellationToken = default);
 }

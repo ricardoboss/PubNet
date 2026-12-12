@@ -74,6 +74,42 @@ namespace PubNet.SDK.Generated.Admin.Authors
             };
             return await RequestAdapter.SendAsync<global::PubNet.SDK.Generated.Models.AdminAuthorsResponseDto>(requestInfo, global::PubNet.SDK.Generated.Models.AdminAuthorsResponseDto.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
+        /// <returns>A <see cref="global::PubNet.SDK.Generated.Models.AdminAuthorPasswordLinkDto"/></returns>
+        /// <param name="body">The request body</param>
+        /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::PubNet.SDK.Generated.Models.MissingRegistrationDataErrorDto">When receiving a 400 status code</exception>
+        /// <exception cref="global::PubNet.SDK.Generated.Admin.Authors.AdminAuthorPasswordLinkDto401Error">When receiving a 401 status code</exception>
+        /// <exception cref="global::PubNet.SDK.Generated.Models.ProblemDetails">When receiving a 403 status code</exception>
+        /// <exception cref="global::PubNet.SDK.Generated.Models.UsernameAlreadyInUseErrorDto">When receiving a 463 status code</exception>
+        /// <exception cref="global::PubNet.SDK.Generated.Models.EmailAlreadyInUseErrorDto">When receiving a 464 status code</exception>
+        /// <exception cref="global::PubNet.SDK.Generated.Admin.Authors.AdminAuthorPasswordLinkDto4XXError">When receiving a 4XX status code</exception>
+        /// <exception cref="global::PubNet.SDK.Generated.Admin.Authors.AdminAuthorPasswordLinkDto500Error">When receiving a 500 status code</exception>
+        /// <exception cref="global::PubNet.SDK.Generated.Admin.Authors.AdminAuthorPasswordLinkDto5XXError">When receiving a 5XX status code</exception>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public async Task<global::PubNet.SDK.Generated.Models.AdminAuthorPasswordLinkDto?> PostAsync(global::PubNet.SDK.Generated.Models.CreateAdminAuthorRequestDto body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#nullable restore
+#else
+        public async Task<global::PubNet.SDK.Generated.Models.AdminAuthorPasswordLinkDto> PostAsync(global::PubNet.SDK.Generated.Models.CreateAdminAuthorRequestDto body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#endif
+            if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
+            var requestInfo = ToPostRequestInformation(body, requestConfiguration);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "400", global::PubNet.SDK.Generated.Models.MissingRegistrationDataErrorDto.CreateFromDiscriminatorValue },
+                { "401", global::PubNet.SDK.Generated.Admin.Authors.AdminAuthorPasswordLinkDto401Error.CreateFromDiscriminatorValue },
+                { "403", global::PubNet.SDK.Generated.Models.ProblemDetails.CreateFromDiscriminatorValue },
+                { "463", global::PubNet.SDK.Generated.Models.UsernameAlreadyInUseErrorDto.CreateFromDiscriminatorValue },
+                { "464", global::PubNet.SDK.Generated.Models.EmailAlreadyInUseErrorDto.CreateFromDiscriminatorValue },
+                { "4XX", global::PubNet.SDK.Generated.Admin.Authors.AdminAuthorPasswordLinkDto4XXError.CreateFromDiscriminatorValue },
+                { "500", global::PubNet.SDK.Generated.Admin.Authors.AdminAuthorPasswordLinkDto500Error.CreateFromDiscriminatorValue },
+                { "5XX", global::PubNet.SDK.Generated.Admin.Authors.AdminAuthorPasswordLinkDto5XXError.CreateFromDiscriminatorValue },
+            };
+            return await RequestAdapter.SendAsync<global::PubNet.SDK.Generated.Models.AdminAuthorPasswordLinkDto>(requestInfo, global::PubNet.SDK.Generated.Models.AdminAuthorPasswordLinkDto.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
+        }
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -88,6 +124,25 @@ namespace PubNet.SDK.Generated.Admin.Authors
             var requestInfo = new RequestInformation(Method.GET, UrlTemplate, PathParameters);
             requestInfo.Configure(requestConfiguration);
             requestInfo.Headers.TryAdd("Accept", "application/json");
+            return requestInfo;
+        }
+        /// <returns>A <see cref="RequestInformation"/></returns>
+        /// <param name="body">The request body</param>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public RequestInformation ToPostRequestInformation(global::PubNet.SDK.Generated.Models.CreateAdminAuthorRequestDto body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
+        {
+#nullable restore
+#else
+        public RequestInformation ToPostRequestInformation(global::PubNet.SDK.Generated.Models.CreateAdminAuthorRequestDto body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
+        {
+#endif
+            if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
+            var requestInfo = new RequestInformation(Method.POST, UrlTemplate, PathParameters);
+            requestInfo.Configure(requestConfiguration);
+            requestInfo.Headers.TryAdd("Accept", "application/json");
+            requestInfo.SetContentFromParsable(RequestAdapter, "application/json", body);
             return requestInfo;
         }
         /// <summary>

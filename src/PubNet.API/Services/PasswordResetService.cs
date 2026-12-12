@@ -17,9 +17,23 @@ public class PasswordResetService(PubNetContext db, PasswordManager passwordMana
 	public static readonly TimeSpan TokenLifetime = TimeSpan.FromHours(1);
 
 	/// <inheritdoc />
-	public async Task<string> GenerateTokenAsync(Author author, CancellationToken cancellationToken = default)
+	public Task<string> GenerateTokenAsync(Author author, CancellationToken cancellationToken = default) =>
+		GenerateTokenAsync(author, adminIssued: false, cancellationToken);
+
+	public Task<string> GenerateAdminIssuedTokenAsync(Author author, CancellationToken cancellationToken = default)
 	{
-		var token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+		if (author.Role == Role.Admin)
+			throw new InvalidOperationException("Admin-issued reset links cannot target administrators.");
+
+		return GenerateTokenAsync(author, adminIssued: true, cancellationToken);
+	}
+
+	// The prefix is part of the hashed token, so removing it cannot turn this into a normal reset token.
+	private const string AdminIssuedPrefix = "admin-";
+
+	private async Task<string> GenerateTokenAsync(Author author, bool adminIssued, CancellationToken cancellationToken)
+	{
+		var token = (adminIssued ? AdminIssuedPrefix : "") + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
 		var now = DateTimeOffset.UtcNow;
 
 		db.PasswordResetTokens.Add(new()
@@ -52,6 +66,8 @@ public class PasswordResetService(PubNetContext db, PasswordManager passwordMana
 			throw new InvalidPasswordResetTokenException();
 
 		var author = resetToken.Author;
+		if (author.Role == Role.Admin && token.StartsWith(AdminIssuedPrefix, StringComparison.Ordinal))
+			throw new InvalidPasswordResetTokenException();
 
 		author.PasswordHash = await passwordManager.GenerateHashAsync(author, password, cancellationToken);
 

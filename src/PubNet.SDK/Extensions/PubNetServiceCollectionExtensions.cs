@@ -59,6 +59,7 @@ public static class PubNetServiceCollectionExtensions
 			services.TryAddScoped<IAuthorService, ApiAuthorService>();
 			services.TryAddScoped<IOnboardingService, ApiOnboardingService>();
 			services.TryAddScoped<IAdminService, ApiAdminService>();
+			services.TryAddScoped<IAdminAuthorAccountsService, ApiAdminAuthorAccountsService>();
 
 			return new DefaultPubNetApiServiceBuilder(services);
 		}
