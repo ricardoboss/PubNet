@@ -19,6 +19,15 @@
 		                     OnDeleteClicked="OnDeleteClicked"
 		                     OnDiscontinueClicked="OnDiscontinueClicked"/>
 	}
+	@if (Package?.Name is { } sourcePackage && (ShowPackageAdminTools || IsMirrored))
+	{
+		<MudCard>
+			<MudCardContent>
+				<PackageVersionSources @key="sourcePackage" PackageName="@sourcePackage" IsMirrored="@IsMirrored"
+				                       Enabled="@(Package.LocalPatchesEnabled is true)" OnChanged="OnPackageChanged"/>
+			</MudCardContent>
+		</MudCard>
+	}
 }
 else
 {
@@ -159,17 +168,16 @@ else
 							                     OnDeleteClicked="OnDeleteClicked"
 							                     OnDiscontinueClicked="OnDiscontinueClicked"/>
 						}
+						@if (Package?.Name is { } sourcePackage && (ShowPackageAdminTools || IsMirrored))
+						{
+							<PackageVersionSources @key="sourcePackage" PackageName="@sourcePackage" IsMirrored="@IsMirrored"
+							                       Enabled="@(Package.LocalPatchesEnabled is true)" OnChanged="OnPackageChanged"/>
+						}
 					</MudStack>
 				</MudCardContent>
 			</MudCard>
 		</MudItem>
 	</MudGrid>
-}
-
-@if (Package?.Name is { } sourcePackage && (ShowPackageAdminTools || IsMirrored))
-{
-	<PackageVersionSources @key="sourcePackage" PackageName="@sourcePackage" IsMirrored="@IsMirrored"
-	                       Enabled="@(Package.LocalPatchesEnabled is true)" OnChanged="OnPackageChanged"/>
 }
 
 @code {

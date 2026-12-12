@@ -2,59 +2,57 @@
 @inject IPackageVersionSourcesService Sources
 @inject AlertService Alert
 
-<MudCard>
-	<MudCardContent>
-		@if (!Enabled)
-		{
-			<MudButton OnClick="EnableAsync" Disabled="@_busy">Enable local patches</MudButton>
-			<MudText Typo="Typo.body2">Allows local versions alongside upstream versions. Doesn't publish anything.</MudText>
-		}
-		else if (IsMirrored)
-		{
-			<MudText Typo="Typo.body2">Local patches are enabled. Publish a local version to serve it here.</MudText>
-		}
-		else
-		{
-			<MudButton OnClick="ToggleAsync" Disabled="@_busy">@(_open ? "Hide version sources" : "Manage version sources")</MudButton>
-		}
-		@if (!_open && _error is not null)
+<MudStack Spacing="1" AlignItems="AlignItems.Start">
+	@if (!Enabled)
+	{
+		<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="EnableAsync" Disabled="@_busy">Enable local patches</MudButton>
+		<MudText Typo="Typo.body2">Allows local versions alongside upstream versions. Doesn't publish anything.</MudText>
+	}
+	else if (IsMirrored)
+	{
+		<MudText Typo="Typo.body2">Local patches are enabled. Publish a local version to serve it here.</MudText>
+	}
+	else
+	{
+		<MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="ToggleAsync" Disabled="@_busy">@(_open ? "Hide version sources" : "Manage version sources")</MudButton>
+	}
+	@if (!_open && _error is not null)
+	{
+		<MudAlert Severity="Severity.Error">@_error</MudAlert>
+	}
+	@if (_open && Enabled && !IsMirrored)
+	{
+		@if (_error is not null)
 		{
 			<MudAlert Severity="Severity.Error">@_error</MudAlert>
 		}
-		@if (_open && Enabled && !IsMirrored)
+		@if (_items is not null)
 		{
-			@if (_error is not null)
-			{
-				<MudAlert Severity="Severity.Error">@_error</MudAlert>
-			}
-			@if (_items is not null)
-			{
-				<MudSimpleTable Dense="true">
-					<thead>
-						<tr><th scope="col">Version</th><th scope="col">Source</th><th scope="col">Action</th></tr>
-					</thead>
-					<tbody>
-						@foreach (var entry in _items)
-						{
-							<tr>
-								<th scope="row"><code>@entry.Version</code></th>
-								<td>@SourceLabel(entry)</td>
-								<td>
-									@if (entry.Version is not null && (entry.UseUpstream is true || entry.UpstreamSha256 is not null))
-									{
-										<MudButton Size="Size.Small" Disabled="@_busy" OnClick="() => SwitchAsync(entry)">
-											@(entry.UseUpstream is true ? "Use local" : "Use upstream")
-										</MudButton>
-									}
-								</td>
-							</tr>
-						}
-					</tbody>
-				</MudSimpleTable>
-			}
+			<MudSimpleTable Dense="true">
+				<thead>
+					<tr><th scope="col">Version</th><th scope="col">Source</th><th scope="col">Action</th></tr>
+				</thead>
+				<tbody>
+					@foreach (var entry in _items)
+					{
+						<tr>
+							<th scope="row"><code>@entry.Version</code></th>
+							<td>@SourceLabel(entry)</td>
+							<td>
+								@if (entry.Version is not null && (entry.UseUpstream is true || entry.UpstreamSha256 is not null))
+								{
+									<MudButton Size="Size.Small" Disabled="@_busy" OnClick="() => SwitchAsync(entry)">
+										@(entry.UseUpstream is true ? "Use local" : "Use upstream")
+									</MudButton>
+								}
+							</td>
+						</tr>
+					}
+				</tbody>
+			</MudSimpleTable>
 		}
-	</MudCardContent>
-</MudCard>
+	}
+</MudStack>
 
 @code {
 	[Parameter, EditorRequired]
