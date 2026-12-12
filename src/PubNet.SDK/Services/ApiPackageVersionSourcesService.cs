@@ -6,13 +6,14 @@ using PubNet.SDK.Generated.Models;
 
 namespace PubNet.SDK.Services;
 
-internal sealed class ApiPackageVersionSourcesService(PubNetApiClient apiClient) : IPackageVersionSourcesService
+internal sealed class ApiPackageVersionSourcesService(PubNetApiClient apiClient, IPackagesService packages) : IPackageVersionSourcesService
 {
 	public async Task EnableLocalPatchesAsync(string package, CancellationToken cancellationToken = default)
 	{
 		try
 		{
 			await apiClient.Packages[package].LocalPatches.PostAsync(cancellationToken: cancellationToken);
+			(packages as CachingPackagesService)?.PurgeCache(package, null);
 		}
 		catch (ApiException e)
 		{
@@ -44,6 +45,7 @@ internal sealed class ApiPackageVersionSourcesService(PubNetApiClient apiClient)
 				UseUpstream = useUpstream,
 				ExpectedUpstreamSha256 = expectedUpstreamSha256,
 			}, cancellationToken: cancellationToken);
+			(packages as CachingPackagesService)?.PurgeCache(package, version);
 		}
 		catch (ApiException e)
 		{

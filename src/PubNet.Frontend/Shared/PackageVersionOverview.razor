@@ -179,7 +179,7 @@ else
 	public EventCallback OnPackageChanged { get; set; }
 
 	private RenderFragment AdminToolsCard => @<text>
-		@if (Package?.Name is { } sourcePackage && (ShowPackageAdminTools || IsMirrored))
+		@if (Package?.Name is { } sourcePackage && (ShowPackageAdminTools || (IsMirrored && Package.LocalPatchesEnabled is not true)))
 		{
 			<MudCard>
 				<MudCardContent>
