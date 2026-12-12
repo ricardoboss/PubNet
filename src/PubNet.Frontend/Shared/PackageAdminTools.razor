@@ -1,6 +1,7 @@
 @using MudBlazor
 @inject IPackagesService PackagesService
 @inject AlertService Alert
+@inject IDialogService Dialogs
 @inject NavigationManager Nav
 
 @if (Package?.Name is { } sourcePackage && (CanManage || IsMirrored))
@@ -81,10 +82,11 @@
 
 	private async Task OnDeleteClicked()
 	{
-		if (Package is null) return;
+		if (Package?.Name is not { } packageName) return;
 
-		var confirmed = await Alert.Confirm("Are you sure? All versions will be deleted and you can no longer 'pub get' it.");
-		if (!confirmed)
+		if (!await ConfirmationDialog.AskAsync(Dialogs, $"Delete {packageName}?",
+			"All versions will be deleted and you can no longer install the package with 'pub get'.",
+			"Delete package", destructive: true))
 			return;
 
 		await OnInfo.InvokeAsync(null);
@@ -93,7 +95,7 @@
 
 		try
 		{
-			await PackagesService.DeletePackageAsync(Package.Name);
+			await PackagesService.DeletePackageAsync(packageName);
 
 			Nav.NavigateTo("/?message=package-deleted");
 		}

@@ -1,0 +1,49 @@
+@using MudBlazor
+
+<MudDialog>
+	<DialogContent>
+		<MudText>@Message</MudText>
+	</DialogContent>
+	<DialogActions>
+		<MudButton OnClick="Cancel">Cancel</MudButton>
+		<MudButton Variant="Variant.Filled" Color="@(Destructive ? Color.Error : Color.Primary)" OnClick="Confirm">@ConfirmText</MudButton>
+	</DialogActions>
+</MudDialog>
+
+@code {
+	[CascadingParameter]
+	private IMudDialogInstance Dialog { get; set; } = null!;
+
+	[Parameter, EditorRequired]
+	public string Message { get; set; } = null!;
+
+	[Parameter, EditorRequired]
+	public string ConfirmText { get; set; } = null!;
+
+	[Parameter]
+	public bool Destructive { get; set; }
+
+	private static readonly DialogOptions Options = new()
+	{
+		BackdropClick = false,
+		CloseOnEscapeKey = true,
+		DefaultFocus = DefaultFocus.FirstChild,
+		MaxWidth = MaxWidth.Small,
+	};
+
+	public static async Task<bool> AskAsync(IDialogService dialogs, string title, string message, string confirmText, bool destructive = false)
+	{
+		var parameters = new DialogParameters<ConfirmationDialog>
+		{
+			{ dialog => dialog.Message, message },
+			{ dialog => dialog.ConfirmText, confirmText },
+			{ dialog => dialog.Destructive, destructive },
+		};
+
+		var reference = await dialogs.ShowAsync<ConfirmationDialog>(title, parameters, Options);
+		return await reference.Result is { Canceled: false, Data: true };
+	}
+
+	private void Cancel() => Dialog.Cancel();
+	private void Confirm() => Dialog.Close(DialogResult.Ok(true));
+}

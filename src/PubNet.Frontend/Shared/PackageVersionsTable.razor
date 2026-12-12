@@ -1,7 +1,7 @@
 @using MudBlazor
 @inject IPackagesService PackagesService
 @inject IPackageVersionSourcesService Sources
-@inject AlertService Alert
+@inject IDialogService Dialogs
 @inject TextGenerator TextGen
 
 @if (!ShowOnlyUnavailable || UnavailableSourceChoices.Any())
@@ -297,10 +297,10 @@
 
 	private async Task OnRetractVersionClicked(string? version)
 	{
-		if (Package is null || version is null) return;
+		if (Package?.Name is not { } packageName || version is null) return;
 
-		var confirmed = await Alert.Confirm($"Are you sure you want to retract {Package.Name}: {version}? This cannot be undone.");
-		if (!confirmed)
+		if (!await ConfirmationDialog.AskAsync(Dialogs, $"Retract {packageName} {version}?",
+			"This cannot be undone.", "Retract version", destructive: true))
 			return;
 
 		await OnInfo.InvokeAsync(null);
@@ -309,7 +309,7 @@
 
 		try
 		{
-			await PackagesService.RetractPackageVersionAsync(Package.Name, version);
+			await PackagesService.RetractPackageVersionAsync(packageName, version);
 
 			await OnInfo.InvokeAsync($"Package version {version} has been marked as retracted.");
 
