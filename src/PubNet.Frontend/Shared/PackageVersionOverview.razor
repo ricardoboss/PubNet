@@ -156,7 +156,16 @@ else
 								<ClickToCopyButton Content="@(PubspecVersionText(version.Version))"/>
 							</th>
 							<td>
-								<abbr title="@version.Published.ToString()">@(version.Published.Humanize())</abbr>
+								@if (version.AlternatePublished is { } alternate)
+								{
+									var mirrored = version.Mirrored is true;
+									<div><strong>@(mirrored ? "Mirrored" : "Local") (active)</strong>: @PublicationDate(version.Published)</div>
+									<div>@(mirrored ? "Local" : "Mirrored"): @PublicationDate(alternate)</div>
+								}
+								else
+								{
+									<abbr title="@version.Published.ToString()">@(version.Published.Humanize())</abbr>
+								}
 							</td>
 							@if (ShowVersionBadges)
 							{
@@ -167,13 +176,13 @@ else
 							@if (ShowPackageAdminTools)
 							{
 								<td>
-									@if (FindSourceChoice(version.Version) is { } source)
-									{
-										@VersionSourceAction(source)
-									}
-									@if (version.Mirrored is not true)
-									{
-										<MudStack Row="true" Spacing="1">
+									<div class="d-flex flex-nowrap align-center gap-1" style="white-space: nowrap;">
+										@if (FindSourceChoice(version.Version) is { } source)
+										{
+											@VersionSourceAction(source)
+										}
+										@if (version.Mirrored is not true)
+										{
 											@if (version.Retracted == false)
 											{
 												<MudButton Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Warning"
@@ -181,8 +190,8 @@ else
 											}
 											<MudButton Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Error"
 											           OnClick="() => OnDeleteVersionClicked(version.Version)" Disabled="@Editing">Delete</MudButton>
-										</MudStack>
-									}
+										}
+									</div>
 								</td>
 							}
 						</tr>
@@ -252,8 +261,11 @@ else
 	private PackageVersionSourceDto? FindSourceChoice(string? version) =>
 		SourceChoices.FirstOrDefault(s => s.Version == version && (s.UseUpstream is true || s.UpstreamSha256 is not null));
 
+	private static string PublicationDate(DateTimeOffset? date) =>
+		date is { } timestamp && timestamp != default ? timestamp.ToString("yyyy-MM-dd") : "Date unknown";
+
 	private RenderFragment VersionSourceAction(PackageVersionSourceDto source) => @<MudButton
-		Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Disabled="@Editing"
+		Size="Size.Small" Color="Color.Primary" Disabled="@Editing"
 		OnClick="() => SwitchVersionSourceAsync(source)">
 		@(source.UseUpstream is true ? "Use local" : "Use mirrored")
 	</MudButton>;

@@ -15,6 +15,8 @@ public class PackageVersionSourceTests
 {
 	private static readonly string LocalHash = new('a', 64);
 	private static readonly string UpstreamHash = new('b', 64);
+		private static readonly DateTimeOffset LocalPublished = new(2026, 12, 12, 12, 0, 0, TimeSpan.Zero);
+	private static readonly DateTimeOffset MirroredPublished = new(2025, 6, 12, 12, 0, 0, TimeSpan.Zero);
 	private const string UpstreamArchive = "https://upstream.example/contoso-1.0.0.tar.gz";
 
 	[Test]
@@ -34,7 +36,11 @@ public class PackageVersionSourceTests
 		Assert.That(await controller.EnableLocalPatches("contoso", context), Is.TypeOf<NoContentResult>());
 		listed = ((await controller.GetByName("contoso") as OkObjectResult)?.Value as PackageDto)!;
 		Assert.That(listed.Versions?.Select(v => v.Version), Is.EquivalentTo(new[] { "1.0.0", "1.1.0" }));
-		Assert.That(listed.HasLocalAndUpstreamVersions, Is.True);
+				Assert.That(listed.HasLocalAndUpstreamVersions, Is.True);
+		var collision = listed.Versions?.Single(v => v.Version == "1.0.0");
+		Assert.That(collision?.Published, Is.EqualTo(LocalPublished));
+		Assert.That(collision?.AlternatePublished, Is.EqualTo(MirroredPublished));
+		Assert.That(listed.Versions?.Single(v => v.Version == "1.1.0").AlternatePublished, Is.Null);
 		Assert.That(listed.Latest?.Version, Is.EqualTo("1.1.0"));
 		var refused = await controller.SetVersionSource("contoso", "1.0.0", new(true, LocalHash), context);
 		Assert.That((refused as ObjectResult)?.StatusCode, Is.EqualTo(StatusCodes.Status409Conflict));
@@ -43,7 +49,11 @@ public class PackageVersionSourceTests
 		Assert.That(await controller.SetVersionSource("contoso", "1.0.0", new(true, UpstreamHash), context),
 			Is.TypeOf<NoContentResult>());
 		listed = ((await controller.GetByName("contoso") as OkObjectResult)?.Value as PackageDto)!;
-		Assert.That(listed.Versions?.Single(v => v.Version == "1.0.0").ArchiveSha256, Is.EqualTo(UpstreamHash));
+				collision = listed.Versions?.Single(v => v.Version == "1.0.0");
+		Assert.That(collision?.ArchiveSha256, Is.EqualTo(UpstreamHash));
+		Assert.That(collision?.Mirrored, Is.True);
+		Assert.That(collision?.Published, Is.EqualTo(MirroredPublished));
+		Assert.That(collision?.AlternatePublished, Is.EqualTo(LocalPublished));
 		Assert.That(listed.Latest?.Mirrored, Is.True);
 		Assert.That(await controller.GetVersion("contoso", "1.1.0"), Is.TypeOf<OkObjectResult>());
 		Assert.That((await controller.GetVersionArchive("contoso", "1.1.0") as RedirectResult)?.Url,
@@ -214,6 +224,7 @@ public class PackageVersionSourceTests
 			PackageName = "contoso",
 			Version = "1.0.0",
 			ArchiveSha256 = LocalHash,
+			PublishedAtUtc = LocalPublished,
 			PubSpec = new() { Name = "contoso", Version = "1.0.0" },
 		};
 		env.Db.Packages.Add(new() { Name = "contoso", Author = author, Versions = [version], Latest = version });
@@ -244,6 +255,7 @@ public class PackageVersionSourceTests
 				PubSpec = new() { Name = "contoso", Version = "1.0.0" },
 				ArchiveSha256 = UpstreamHash,
 				ArchiveUrl = UpstreamArchive,
+				Published = MirroredPublished,
 			};
 			var other = new PackageVersionDto
 			{

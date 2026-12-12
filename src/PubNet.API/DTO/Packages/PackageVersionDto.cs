@@ -20,6 +20,18 @@ public class PackageVersionDto
 
 	public DateTimeOffset Published { get; init; }
 
+	/// <summary>Publication date of the other archive when both sources have this exact version.</summary>
+	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+	public DateTimeOffset? AlternatePublished { get; private set; }
+
+	internal PackageVersionDto WithAlternatePublication(DateTimeOffset published, bool mirrored)
+	{
+		var copy = (PackageVersionDto)MemberwiseClone();
+		copy.AlternatePublished = published;
+		copy.Mirrored = mirrored;
+		return copy;
+	}
+
 	[JsonPropertyName("pubspec")]
 	public PubSpec PubSpec { get; init; } = null!;
 

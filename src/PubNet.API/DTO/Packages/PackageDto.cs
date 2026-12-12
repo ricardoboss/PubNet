@@ -42,19 +42,17 @@ public class PackageDto
 		var versions = new List<PackageVersionDto>();
 		foreach (var version in package.Versions)
 		{
+			var candidate = applyUpstreamOverrides
+				? upstreamVersions?.Find(v => v.Version == version.Version && v.PubSpec?.Name == package.Name)
+				: null;
 			if (!applyUpstreamOverrides || version.UseUpstream is not true)
 			{
-				versions.Add(PackageVersionDto.FromPackageVersion(version));
-				continue;
+				var local = PackageVersionDto.FromPackageVersion(version);
+				versions.Add(candidate is null ? local : local.WithAlternatePublication(candidate.Published, mirrored: false));
 			}
-
-			var candidate = upstreamVersions?.Find(v => v.Version == version.Version &&
-				v.PubSpec?.Name == package.Name);
-			if (UpstreamVersionSelection.Select(true, candidate is not null, true) == PackageVersionSource.Upstream &&
-				candidate is not null)
+			else if (candidate is not null)
 			{
-				candidate.Mirrored = true;
-				versions.Add(candidate);
+				versions.Add(candidate.WithAlternatePublication(version.PublishedAtUtc, mirrored: true));
 			}
 		}
 

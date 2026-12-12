@@ -14,6 +14,8 @@ namespace PubNet.SDK.Generated.Models
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
+        /// <summary>The alternatePublished property</summary>
+        public DateTimeOffset? AlternatePublished { get; set; }
         /// <summary>The archive_sha256 property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -77,6 +79,7 @@ namespace PubNet.SDK.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "alternatePublished", n => { AlternatePublished = n.GetDateTimeOffsetValue(); } },
                 { "archive_sha256", n => { ArchiveSha256 = n.GetStringValue(); } },
                 { "archive_url", n => { ArchiveUrl = n.GetStringValue(); } },
                 { "mirrored", n => { Mirrored = n.GetBoolValue(); } },
@@ -93,6 +96,7 @@ namespace PubNet.SDK.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteDateTimeOffsetValue("alternatePublished", AlternatePublished);
             writer.WriteStringValue("archive_sha256", ArchiveSha256);
             writer.WriteStringValue("archive_url", ArchiveUrl);
             writer.WriteBoolValue("mirrored", Mirrored);
