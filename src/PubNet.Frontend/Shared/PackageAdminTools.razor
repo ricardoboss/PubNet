@@ -1,6 +1,6 @@
 @using MudBlazor
 @inject IPackagesService PackagesService
-@inject AlertService Alert
+@inject IDialogService Dialogs
 @inject NavigationManager Nav
 
 @if (Package?.Name is { } sourcePackage && (CanManage || IsMirrored))
@@ -51,10 +51,10 @@
 
 	private async Task OnDiscontinueClicked()
 	{
-		if (Package is null) return;
+		if (Package?.Name is not { } packageName) return;
 
-		var replacement = await Alert.Prompt($"Are you sure you want to discontinue {Package.Name}? This change cannot be undone.\r\n\r\nYou can suggest a replacement package here:");
-		if (replacement is null)
+		var dialog = await Dialogs.ShowAsync<DiscontinuePackageDialog>($"Discontinue {packageName}?", ConfirmationDialog.Options);
+		if (await dialog.Result is not { Canceled: false, Data: string replacement })
 			return;
 
 		await OnInfo.InvokeAsync(null);
@@ -63,7 +63,7 @@
 
 		try
 		{
-			await PackagesService.DiscontinuePackageAsync(Package.Name, replacement);
+			await PackagesService.DiscontinuePackageAsync(packageName, string.IsNullOrWhiteSpace(replacement) ? null : replacement);
 
 			await OnInfo.InvokeAsync($"Package {Package.Name} has been marked as discontinued.");
 
@@ -81,10 +81,11 @@
 
 	private async Task OnDeleteClicked()
 	{
-		if (Package is null) return;
+		if (Package?.Name is not { } packageName) return;
 
-		var confirmed = await Alert.Confirm("Are you sure? All versions will be deleted and you can no longer 'pub get' it.");
-		if (!confirmed)
+		if (!await Dialogs.ConfirmAsync($"Delete {packageName}?",
+			"All versions will be deleted and you can no longer install the package with 'pub get'.",
+			"Delete package", destructive: true))
 			return;
 
 		await OnInfo.InvokeAsync(null);
@@ -93,7 +94,7 @@
 
 		try
 		{
-			await PackagesService.DeletePackageAsync(Package.Name);
+			await PackagesService.DeletePackageAsync(packageName);
 
 			Nav.NavigateTo("/?message=package-deleted");
 		}

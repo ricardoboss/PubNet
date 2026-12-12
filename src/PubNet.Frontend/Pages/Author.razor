@@ -1,10 +1,10 @@
-﻿@page "/author/{Username}"
+@page "/author/{Username}"
 @page "/authors/{Username}"
 @using MudBlazor
 @inject IAuthenticationService Auth
 @inject IAuthorService AuthorService
 @inject IPackagesService Packages
-@inject AlertService Alert
+@inject IDialogService Dialogs
 
 <PageTitle>Package author @Username</PageTitle>
 
@@ -185,15 +185,15 @@
 		AuthorSuccess = null;
 		AuthorError = null;
 
-		var confirmation = await Alert.Prompt("Are you sure? All your packages remain but will be disconnected from your username.\r\n\r\nPlease enter your password to confirm:");
-		if (string.IsNullOrWhiteSpace(confirmation))
+		var dialog = await Dialogs.ShowAsync<DeleteAuthorDialog>("Delete your account?", ConfirmationDialog.Options);
+		if (await dialog.Result is not { Canceled: false, Data: string password } || string.IsNullOrWhiteSpace(password))
 			return;
 
 		try
 		{
 			await AuthorService.DeleteAuthorAsync(Username, new()
 			{
-				Password = confirmation,
+				Password = password,
 			});
 
 			AuthorSuccess = "Success";

@@ -1,0 +1,16 @@
+@using MudBlazor
+
+<ConfirmationDialog Message="Your packages will remain but will no longer be linked to your username." ConfirmText="Delete account"
+                    ConfirmColor="Color.Error" OnConfirm="Submit">
+	<MudTextField @bind-Value="_password" Label="Password" InputType="InputType.Password"
+	              Immediate="true" Class="mt-3" Variant="Variant.Outlined" autocomplete="current-password"/>
+</ConfirmationDialog>
+
+@code {
+	[CascadingParameter]
+	private IMudDialogInstance Dialog { get; set; } = null!;
+
+	private string _password = "";
+
+	private void Submit() => Dialog.Close(DialogResult.Ok(_password));
+}

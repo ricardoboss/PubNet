@@ -1,0 +1,54 @@
+@using MudBlazor
+
+<MudDialog>
+	<DialogContent>
+		@if (Message is not null)
+		{
+			<MudText>@Message</MudText>
+		}
+		@ChildContent
+	</DialogContent>
+	<DialogActions>
+		<MudButton OnClick="Cancel">Cancel</MudButton>
+		<MudButton Variant="Variant.Filled" Color="ConfirmColor" OnClick="ConfirmAsync">@ConfirmText</MudButton>
+	</DialogActions>
+</MudDialog>
+
+@code {
+	[CascadingParameter]
+	private IMudDialogInstance Dialog { get; set; } = null!;
+
+	[Parameter]
+	public string? Message { get; set; }
+
+	[Parameter]
+	public RenderFragment? ChildContent { get; set; }
+
+	[Parameter, EditorRequired]
+	public string ConfirmText { get; set; } = null!;
+
+	[Parameter]
+	public Color ConfirmColor { get; set; } = Color.Primary;
+
+	[Parameter]
+	public EventCallback OnConfirm { get; set; }
+
+	public static DialogOptions Options { get; } = new()
+	{
+		BackdropClick = false,
+		CloseOnEscapeKey = true,
+		DefaultFocus = DefaultFocus.FirstChild,
+		MaxWidth = MaxWidth.Small,
+	};
+
+	private void Cancel() => Dialog.Cancel();
+
+	private Task ConfirmAsync()
+	{
+		if (OnConfirm.HasDelegate)
+			return OnConfirm.InvokeAsync();
+
+		Dialog.Close(DialogResult.Ok(true));
+		return Task.CompletedTask;
+	}
+}

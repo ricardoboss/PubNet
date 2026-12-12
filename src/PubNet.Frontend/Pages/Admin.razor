@@ -2,7 +2,7 @@
 @using MudBlazor
 @inject IAdminService AdminService
 @inject IAuthenticationService Auth
-@inject AlertService Alerts
+@inject IDialogService Dialogs
 @inject NavigationManager Nav
 
 <PageTitle>Administration</PageTitle>
@@ -130,8 +130,9 @@
 
 	private async Task SetRole(AuthorDto author, bool isAdmin)
 	{
-		var action = isAdmin ? "promote" : "demote";
-		if (!await Alerts.Confirm($"Really {action} {author.UserName}?"))
+		var action = isAdmin ? "Promote" : "Demote";
+		var message = isAdmin ? "This author will gain admin access." : "This author will lose admin access.";
+		if (!await Dialogs.ConfirmAsync($"{action} {author.UserName}?", message, action))
 			return;
 
 		var demotingSelf = !isAdmin && await Auth.IsSelfAsync(author.UserName!);
