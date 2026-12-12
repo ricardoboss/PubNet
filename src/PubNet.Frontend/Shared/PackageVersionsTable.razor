@@ -58,24 +58,10 @@
 						@if (CanManage)
 						{
 							<td>
-								<div class="d-flex flex-nowrap align-center gap-1" style="white-space: nowrap;">
-									@if (FindSourceChoice(version.Version) is { } source)
-									{
-										@VersionSourceAction(source)
-									}
-									@if (version.Mirrored is not true)
-									{
-										@if (version.Retracted == false)
-										{
-											<MudButton Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Warning"
-											           OnClick="() => OnRetractVersionClicked(version.Version)" Disabled="@Editing">Retract</MudButton>
-										}
-									}
-									@if (version.Mirrored is not true || FindSourceChoice(version.Version) is not null)
-									{
-										@DeleteVersionAction(version.Version)
-									}
-								</div>
+								<PackageVersionActions Version="@version" Source="@FindSourceChoice(version.Version)"
+								                       Editing="@Editing" LocalPatchesEnabled="@LocalPatchesEnabled"
+								                       OnSwitch="RequestVersionSourceAsync" OnRetract="OnRetractVersionClicked"
+								                       OnDelete="RequestDeleteVersion"/>
 							</td>
 						}
 					</tr>
@@ -90,10 +76,8 @@
 							<td>Mirrored version unavailable</td>
 						}
 						<td>
-							<div class="d-flex flex-nowrap align-center gap-1" style="white-space: nowrap;">
-								@VersionSourceAction(source)
-								@DeleteVersionAction(source.Version)
-							</div>
+							<PackageVersionActions Source="@source" Editing="@Editing" LocalPatchesEnabled="@LocalPatchesEnabled"
+							                       OnSwitch="RequestVersionSourceAsync" OnDelete="RequestDeleteVersion"/>
 						</td>
 					</tr>
 				}
@@ -187,18 +171,6 @@
 	private PackageVersionSourceDto? FindSourceChoice(string? version) =>
 		SourceChoices.FirstOrDefault(s => s.Version == version && (s.UseUpstream is true || s.UpstreamSha256 is not null));
 
-
-	private RenderFragment VersionSourceAction(PackageVersionSourceDto source) => @<MudButton
-		Size="Size.Small" Color="Color.Primary" Disabled="@Editing"
-		OnClick="() => RequestVersionSourceAsync(source)">
-		@(source.UseUpstream is true ? "Use local" : "Use mirrored")
-	</MudButton>;
-
-	private RenderFragment DeleteVersionAction(string? version) => @<MudButton
-		Size="Size.Small" Color="Color.Error" Disabled="@(Editing || version is null)"
-		OnClick="() => RequestDeleteVersion(version)">
-		@(LocalPatchesEnabled ? "Delete local" : "Delete")
-	</MudButton>;
 
 	private static readonly DialogOptions VersionDialogOptions = new()
 	{
@@ -323,9 +295,9 @@
 		}
 	}
 
-	private async Task OnRetractVersionClicked(string version)
+	private async Task OnRetractVersionClicked(string? version)
 	{
-		if (Package is null) return;
+		if (Package is null || version is null) return;
 
 		var confirmed = await Alert.Confirm($"Are you sure you want to retract {Package.Name}: {version}? This cannot be undone.");
 		if (!confirmed)
