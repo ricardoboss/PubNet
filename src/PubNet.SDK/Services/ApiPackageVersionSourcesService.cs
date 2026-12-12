@@ -8,6 +8,18 @@ namespace PubNet.SDK.Services;
 
 internal sealed class ApiPackageVersionSourcesService(PubNetApiClient apiClient) : IPackageVersionSourcesService
 {
+	public async Task EnableLocalPatchesAsync(string package, CancellationToken cancellationToken = default)
+	{
+		try
+		{
+			await apiClient.Packages[package].LocalPatches.PostAsync(cancellationToken: cancellationToken);
+		}
+		catch (ApiException e)
+		{
+			throw new UnexpectedResponseException(e);
+		}
+	}
+
 	public async Task<IReadOnlyList<PackageVersionSourceDto>> GetAsync(string package,
 		CancellationToken cancellationToken = default)
 	{

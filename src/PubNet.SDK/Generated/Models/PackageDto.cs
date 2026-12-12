@@ -22,6 +22,8 @@ namespace PubNet.SDK.Generated.Models
 #else
         public global::PubNet.SDK.Generated.Models.AuthorDto Author { get; set; }
 #endif
+        /// <summary>The hasLocalAndUpstreamVersions property</summary>
+        public bool? HasLocalAndUpstreamVersions { get; set; }
         /// <summary>The isDiscontinued property</summary>
         public bool? IsDiscontinued { get; set; }
         /// <summary>The latest property</summary>
@@ -32,6 +34,8 @@ namespace PubNet.SDK.Generated.Models
 #else
         public global::PubNet.SDK.Generated.Models.PackageVersionDto Latest { get; set; }
 #endif
+        /// <summary>The localPatchesEnabled property</summary>
+        public bool? LocalPatchesEnabled { get; set; }
         /// <summary>The mirrored property</summary>
         public bool? Mirrored { get; set; }
         /// <summary>The name property</summary>
@@ -84,8 +88,10 @@ namespace PubNet.SDK.Generated.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "author", n => { Author = n.GetObjectValue<global::PubNet.SDK.Generated.Models.AuthorDto>(global::PubNet.SDK.Generated.Models.AuthorDto.CreateFromDiscriminatorValue); } },
+                { "hasLocalAndUpstreamVersions", n => { HasLocalAndUpstreamVersions = n.GetBoolValue(); } },
                 { "isDiscontinued", n => { IsDiscontinued = n.GetBoolValue(); } },
                 { "latest", n => { Latest = n.GetObjectValue<global::PubNet.SDK.Generated.Models.PackageVersionDto>(global::PubNet.SDK.Generated.Models.PackageVersionDto.CreateFromDiscriminatorValue); } },
+                { "localPatchesEnabled", n => { LocalPatchesEnabled = n.GetBoolValue(); } },
                 { "mirrored", n => { Mirrored = n.GetBoolValue(); } },
                 { "name", n => { Name = n.GetStringValue(); } },
                 { "replacedBy", n => { ReplacedBy = n.GetStringValue(); } },
@@ -100,8 +106,10 @@ namespace PubNet.SDK.Generated.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteObjectValue<global::PubNet.SDK.Generated.Models.AuthorDto>("author", Author);
+            writer.WriteBoolValue("hasLocalAndUpstreamVersions", HasLocalAndUpstreamVersions);
             writer.WriteBoolValue("isDiscontinued", IsDiscontinued);
             writer.WriteObjectValue<global::PubNet.SDK.Generated.Models.PackageVersionDto>("latest", Latest);
+            writer.WriteBoolValue("localPatchesEnabled", LocalPatchesEnabled);
             writer.WriteBoolValue("mirrored", Mirrored);
             writer.WriteStringValue("name", Name);
             writer.WriteStringValue("replacedBy", ReplacedBy);

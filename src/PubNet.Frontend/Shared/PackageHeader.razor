@@ -31,6 +31,10 @@
 				</MudText>
 			}
 			<AnalysisBadges PackageDto="@Package" PackageVersionDto="@Version"/>
+			@if (Package?.HasLocalAndUpstreamVersions is true)
+			{
+				<MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">Local + upstream</MudChip>
+			}
 		</MudStack>
 	</MudCardContent>
 </MudCard>

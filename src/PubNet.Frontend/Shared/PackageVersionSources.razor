@@ -4,8 +4,24 @@
 
 <MudCard>
 	<MudCardContent>
-		<MudButton OnClick="ToggleAsync" Disabled="@_busy">@(_open ? "Hide version sources" : "Manage version sources")</MudButton>
-		@if (_open)
+		@if (!Enabled)
+		{
+			<MudButton OnClick="EnableAsync" Disabled="@_busy">Enable local patches</MudButton>
+			<MudText Typo="Typo.body2">Allows local versions alongside upstream versions. Doesn't publish anything.</MudText>
+		}
+		else if (IsMirrored)
+		{
+			<MudText Typo="Typo.body2">Local patches are enabled. Publish a local version to serve it here.</MudText>
+		}
+		else
+		{
+			<MudButton OnClick="ToggleAsync" Disabled="@_busy">@(_open ? "Hide version sources" : "Manage version sources")</MudButton>
+		}
+		@if (!_open && _error is not null)
+		{
+			<MudAlert Severity="Severity.Error">@_error</MudAlert>
+		}
+		@if (_open && Enabled && !IsMirrored)
 		{
 			@if (_error is not null)
 			{
@@ -47,6 +63,12 @@
 	[Parameter]
 	public EventCallback OnChanged { get; set; }
 
+	[Parameter]
+	public bool Enabled { get; set; }
+
+	[Parameter]
+	public bool IsMirrored { get; set; }
+
 	private IReadOnlyList<PackageVersionSourceDto>? _items;
 	private string? _error;
 	private bool _open;
@@ -56,6 +78,28 @@
 	{
 		return entry.UseUpstream is not true ? "Local" :
 			entry.UpstreamSha256 is null ? "Upstream (unavailable)" : "Upstream";
+	}
+
+	private async Task EnableAsync()
+	{
+		if (!IsMirrored && !await Alert.Confirm($"Look up {PackageName} at the configured upstream and link it if found?"))
+			return;
+
+		_busy = true;
+		_error = null;
+		try
+		{
+			await Sources.EnableLocalPatchesAsync(PackageName);
+			await OnChanged.InvokeAsync();
+		}
+		catch (PubNetSdkException)
+		{
+			_error = "Could not enable local patches. Check that the configured upstream serves this package.";
+		}
+		finally
+		{
+			_busy = false;
+		}
 	}
 
 	private async Task ToggleAsync()

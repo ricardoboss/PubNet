@@ -30,6 +30,11 @@ public class PackageVersionSourceTests
 		Assert.That(fixture.Requests, Is.Zero);
 
 		var context = new ApplicationRequestContext { Author = owner };
+		Assert.That(await controller.EnableLocalPatches("contoso", context), Is.TypeOf<NoContentResult>());
+		listed = ((await controller.GetByName("contoso") as OkObjectResult)?.Value as PackageDto)!;
+		Assert.That(listed.Versions?.Select(v => v.Version), Is.EquivalentTo(new[] { "1.0.0", "1.1.0" }));
+		Assert.That(listed.HasLocalAndUpstreamVersions, Is.True);
+		Assert.That(listed.Latest?.Version, Is.EqualTo("1.1.0"));
 		var refused = await controller.SetVersionSource("contoso", "1.0.0", new(true, LocalHash), context);
 		Assert.That((refused as ObjectResult)?.StatusCode, Is.EqualTo(StatusCodes.Status409Conflict));
 		Assert.That(local.UseUpstream, Is.Null);
@@ -37,8 +42,11 @@ public class PackageVersionSourceTests
 		Assert.That(await controller.SetVersionSource("contoso", "1.0.0", new(true, UpstreamHash), context),
 			Is.TypeOf<NoContentResult>());
 		listed = ((await controller.GetByName("contoso") as OkObjectResult)?.Value as PackageDto)!;
-		Assert.That(listed.Versions?.Single().ArchiveSha256, Is.EqualTo(UpstreamHash));
+		Assert.That(listed.Versions?.Single(v => v.Version == "1.0.0").ArchiveSha256, Is.EqualTo(UpstreamHash));
 		Assert.That(listed.Latest?.Mirrored, Is.True);
+		Assert.That(await controller.GetVersion("contoso", "1.1.0"), Is.TypeOf<OkObjectResult>());
+		Assert.That((await controller.GetVersionArchive("contoso", "1.1.0") as RedirectResult)?.Url,
+			Is.EqualTo("https://upstream.example/contoso-1.1.0.tar.gz"));
 		Assert.That((await controller.GetVersionArchive("contoso", "1.0.0") as RedirectResult)?.Url,
 			Is.EqualTo(UpstreamArchive));
 
@@ -75,6 +83,8 @@ public class PackageVersionSourceTests
 		var fixture = new FixtureUpstream();
 		var controller = Controller(env, fixture);
 
+		var linkDenied = await controller.EnableLocalPatches("contoso", new() { Author = other });
+		Assert.That((linkDenied as ObjectResult)?.StatusCode, Is.EqualTo(StatusCodes.Status403Forbidden));
 		var denied = await controller.SetVersionSource("contoso", "1.0.0", new(true, UpstreamHash),
 			new() { Author = other });
 		var missing = await controller.SetVersionSource("contoso", "1.1.0", new(true, UpstreamHash),
@@ -84,6 +94,21 @@ public class PackageVersionSourceTests
 		Assert.That((missing as ObjectResult)?.StatusCode, Is.EqualTo(StatusCodes.Status404NotFound));
 		Assert.That(fixture.Requests, Is.Zero);
 		Assert.That(local.UseUpstream, Is.Null);
+	}
+
+	[Test]
+	public async Task EnablingAMirrorDoesNotClaimOwnership()
+	{
+		using var env = new TestEnvironment();
+		var author = await env.AddAuthorAsync("operator", Role.Default);
+		var fixture = new FixtureUpstream();
+		var controller = Controller(env, fixture);
+
+		Assert.That(await controller.EnableLocalPatches("contoso", new() { Author = author }), Is.TypeOf<NoContentResult>());
+		Assert.That(env.Db.Packages, Is.Empty);
+		var package = (await controller.GetByName("contoso") as OkObjectResult)?.Value as PackageDto;
+		Assert.That(package?.Mirrored, Is.True);
+		Assert.That(package?.LocalPatchesEnabled, Is.True);
 	}
 
 	private static PackagesController Controller(TestEnvironment env, FixtureUpstream fixture)
@@ -132,10 +157,19 @@ public class PackageVersionSourceTests
 				ArchiveSha256 = UpstreamHash,
 				ArchiveUrl = UpstreamArchive,
 			};
-			var other = new PackageVersionDto { Version = "1.1.0", PubSpec = new() { Name = "contoso", Version = "1.1.0" } };
-			var payload = request.RequestUri?.AbsolutePath.EndsWith("/versions/1.0.0", StringComparison.Ordinal) is true
-				? JsonContent.Create(version)
-				: JsonContent.Create(new PackageDto { Name = "contoso", Versions = [version, other], Latest = other });
+			var other = new PackageVersionDto
+			{
+				Version = "1.1.0",
+				PubSpec = new() { Name = "contoso", Version = "1.1.0" },
+				ArchiveSha256 = UpstreamHash,
+				ArchiveUrl = "https://upstream.example/contoso-1.1.0.tar.gz",
+			};
+			var payload = request.RequestUri?.AbsolutePath.Split('/').LastOrDefault() switch
+			{
+				"1.0.0" => JsonContent.Create(version),
+				"1.1.0" => JsonContent.Create(other),
+				_ => JsonContent.Create(new PackageDto { Name = "contoso", Versions = [version, other], Latest = other }),
+			};
 			return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = payload });
 		}
 	}

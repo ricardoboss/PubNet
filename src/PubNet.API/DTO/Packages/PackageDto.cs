@@ -28,6 +28,12 @@ public class PackageDto
 	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
 	public bool Mirrored { get; set; }
 
+	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+	public bool LocalPatchesEnabled { get; set; }
+
+	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+	public bool HasLocalAndUpstreamVersions { get; init; }
+
 	public static PackageDto FromPackage(Package package) => FromPackage(package, null, false);
 
 	public static PackageDto FromPackage(Package package, PackageDto? upstream, bool applyUpstreamOverrides)
@@ -52,11 +58,21 @@ public class PackageDto
 			}
 		}
 
+		if (applyUpstreamOverrides && upstreamVersions is not null)
+		{
+			var localNumbers = package.Versions.Select(v => v.Version).ToHashSet(StringComparer.Ordinal);
+			foreach (var candidate in upstreamVersions.Where(v => !localNumbers.Contains(v.Version) &&
+				         v.PubSpec?.Name == package.Name).DistinctBy(v => v.Version))
+			{
+				candidate.Mirrored = true;
+				versions.Add(candidate);
+			}
+		}
+
 		var latestDto = package.Latest is null ? null : applyUpstreamOverrides
 			? versions.Find(v => v.Version == package.Latest.Version)
 			: PackageVersionDto.FromPackageVersion(package.Latest);
-		if (applyUpstreamOverrides && package.Latest is not null &&
-			(latestDto is null || latestDto is { Mirrored: true, Retracted: true }))
+		if (applyUpstreamOverrides)
 		{
 			latestDto = null;
 			SemVersion? latestSemVer = null;
@@ -65,8 +81,13 @@ public class PackageDto
 				if (version.Retracted || !SemVersion.TryParse(version.Version, SemVersionStyles.Any, out var semVer))
 					continue;
 
-				if (latestSemVer is not null && semVer.ComparePrecedenceTo(latestSemVer) <= 0)
-					continue;
+				if (latestSemVer is not null)
+				{
+					// Prefer a stable release when one exists, then use semantic version precedence.
+					if ((!latestSemVer.IsPrerelease && semVer.IsPrerelease) ||
+						(latestSemVer.IsPrerelease == semVer.IsPrerelease && semVer.ComparePrecedenceTo(latestSemVer) <= 0))
+						continue;
+				}
 
 				latestSemVer = semVer;
 				latestDto = version;
@@ -84,6 +105,8 @@ public class PackageDto
 			Latest = latestDto,
 			Author = authorDto,
 			Mirrored = false,
+			LocalPatchesEnabled = applyUpstreamOverrides,
+			HasLocalAndUpstreamVersions = versions.Any(v => v.Mirrored) && versions.Any(v => !v.Mirrored),
 		};
 	}
 }

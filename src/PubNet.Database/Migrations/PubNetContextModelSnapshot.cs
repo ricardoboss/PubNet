@@ -102,6 +102,16 @@ namespace PubNet.Database.Migrations
                     b.ToTable("Authors");
                 });
 
+            modelBuilder.Entity("PubNet.Database.Models.LocalPatchPackage", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasColumnType("text");
+
+                    b.HasKey("Name");
+
+                    b.ToTable("LocalPatchPackages");
+                });
+
             modelBuilder.Entity("PubNet.Database.Models.Package", b =>
                 {
                     b.Property<int>("Id")

@@ -166,9 +166,10 @@ else
 	</MudGrid>
 }
 
-@if (ShowPackageAdminTools && Package?.Name is { } sourcePackage)
+@if (Package?.Name is { } sourcePackage && (ShowPackageAdminTools || IsMirrored))
 {
-	<PackageVersionSources @key="sourcePackage" PackageName="@sourcePackage" OnChanged="OnPackageChanged"/>
+	<PackageVersionSources @key="sourcePackage" PackageName="@sourcePackage" IsMirrored="@IsMirrored"
+	                       Enabled="@(Package.LocalPatchesEnabled is true)" OnChanged="OnPackageChanged"/>
 }
 
 @code {

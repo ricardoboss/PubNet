@@ -88,7 +88,7 @@ public class PackagesController(
 		PackageDto dto;
 		if (package is not null)
 		{
-			if (package.Versions.Any(v => v.UseUpstream is true))
+			if (await LocalPatchesEnabledAsync(name, cancellationToken))
 			{
 				var upstream = await pubDevPackageProvider.TryGetPackage(name, cancellationToken, useCache: false);
 				dto = PackageDto.FromPackage(package, upstream, applyUpstreamOverrides: true);
@@ -106,9 +106,55 @@ public class PackagesController(
 					"Package not found: " + name);
 
 			dto = pubDevPackage;
+			dto.LocalPatchesEnabled = await LocalPatchesEnabledAsync(name, cancellationToken);
 		}
 
 		return Ok(dto);
+	}
+
+	private Task<bool> LocalPatchesEnabledAsync(string name, CancellationToken token)
+	{
+		return db.LocalPatchPackages.AnyAsync(p => p.Name == name, token);
+	}
+
+	[HttpPost("{name}/local-patches")]
+	[ProducesResponseType(StatusCodes.Status204NoContent)]
+	[ProducesResponseType(PubNetStatusCodes.Status400BadRequest, Type = typeof(InvalidQueryErrorDto))]
+	[ProducesResponseType(PubNetStatusCodes.Status403Forbidden, Type = typeof(ForbiddenErrorDto))]
+	[ProducesResponseType(PubNetStatusCodes.Status404NotFound, Type = typeof(PackageNotFoundErrorDto))]
+	public async Task<IActionResult> EnableLocalPatches(string name, [FromServices] ApplicationRequestContext context,
+		CancellationToken cancellationToken = default)
+	{
+		var author = await context.RequireAuthorAsync(User, db, cancellationToken);
+		if (!System.Text.RegularExpressions.Regex.IsMatch(name, @"\A[a-z][a-z0-9_]*\z"))
+			return Error<InvalidQueryErrorDto>(PubNetStatusCodes.Status400BadRequest, "Invalid package name.");
+
+		var local = await db.Packages.FirstOrDefaultAsync(p => p.Name == name, cancellationToken);
+		if (local is not null && !author.CanManage(local))
+			return Error<ForbiddenErrorDto>(PubNetStatusCodes.Status403Forbidden, "You don't own this package");
+
+		if (await LocalPatchesEnabledAsync(name, cancellationToken))
+			return NoContent();
+
+		var upstream = await pubDevPackageProvider.TryGetPackage(name, cancellationToken, useCache: false);
+		if (upstream?.Name != name)
+			return Error<PackageNotFoundErrorDto>(PubNetStatusCodes.Status404NotFound,
+				$"The configured upstream does not serve {name}.");
+
+		var link = new LocalPatchPackage { Name = name };
+		db.LocalPatchPackages.Add(link);
+		try
+		{
+			await db.SaveChangesAsync(cancellationToken);
+		}
+		catch (DbUpdateException)
+		{
+			db.Entry(link).State = EntityState.Detached;
+			if (!await LocalPatchesEnabledAsync(name, cancellationToken))
+				throw;
+		}
+
+		return NoContent();
 	}
 
 	[HttpPatch("{name}/discontinue")]
@@ -224,13 +270,11 @@ public class PackagesController(
 		else
 		{
 			var packageVersion = package.Versions.FirstOrDefault(v => v.Version == version);
-			if (packageVersion is null)
-			{
+			if (packageVersion is null && !await LocalPatchesEnabledAsync(name, cancellationToken))
 				return Error<PackageVersionNotFoundErrorDto>(PubNetStatusCodes.Status404NotFound,
 					$"Package version not found: {name} {version}");
-			}
 
-			if (packageVersion.UseUpstream is true)
+			if (packageVersion is null || packageVersion.UseUpstream is true)
 			{
 				var upstream = await GetExactUpstreamVersion(name, version, cancellationToken);
 				if (upstream is null)
@@ -296,6 +340,9 @@ public class PackagesController(
 		if (!author.CanManage(package))
 			return Error<ForbiddenErrorDto>(PubNetStatusCodes.Status403Forbidden, "You don't own this package");
 
+		if (!await LocalPatchesEnabledAsync(name, cancellationToken))
+			return Error<PackageNotFoundErrorDto>(PubNetStatusCodes.Status404NotFound, "Local patches are not enabled.");
+
 		var upstream = await pubDevPackageProvider.TryGetPackage(name, cancellationToken, useCache: false);
 		var versions = package.Versions.Select(local =>
 		{
@@ -325,6 +372,9 @@ public class PackagesController(
 
 		if (!author.CanManage(package))
 			return Error<ForbiddenErrorDto>(PubNetStatusCodes.Status403Forbidden, "You don't own this package");
+
+		if (!await LocalPatchesEnabledAsync(name, cancellationToken))
+			return Error<PackageVersionNotFoundErrorDto>(PubNetStatusCodes.Status404NotFound, "Local patches are not enabled.");
 
 		if (dto.UseUpstream)
 		{
@@ -470,9 +520,12 @@ public class PackagesController(
 	public async Task<IActionResult> GetVersionArchive(string name, string version,
 		CancellationToken cancellationToken = default)
 	{
-		var useUpstream = await db.PackageVersions.AnyAsync(
-			v => v.PackageName == name && v.Version == version && v.UseUpstream == true, cancellationToken);
-		if (useUpstream)
+		var localVersion = await db.PackageVersions
+			.Where(v => v.PackageName == name && v.Version == version)
+			.Select(v => new { v.UseUpstream })
+			.FirstOrDefaultAsync(cancellationToken);
+		var isLinked = await LocalPatchesEnabledAsync(name, cancellationToken);
+		if (localVersion?.UseUpstream is true || (localVersion is null && isLinked))
 		{
 			var upstream = await GetExactUpstreamVersion(name, version, cancellationToken);
 			if (upstream is not null && Uri.TryCreate(upstream.ArchiveUrl, UriKind.Absolute, out var archiveUri) &&
@@ -497,6 +550,10 @@ public class PackagesController(
 		}
 		catch (FileNotFoundException)
 		{
+			if (isLinked)
+				return Error<PackageVersionNotFoundErrorDto>(PubNetStatusCodes.Status404NotFound,
+					$"Local package archive unavailable: {name} {version}");
+
 			var pubDevPackageVersion = await pubDevPackageProvider.TryGetVersion(name, version, cancellationToken);
 			if (pubDevPackageVersion is not null)
 				return Redirect(pubDevPackageVersion.ArchiveUrl);

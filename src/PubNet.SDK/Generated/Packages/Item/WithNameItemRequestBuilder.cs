@@ -5,6 +5,7 @@ using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
 using PubNet.SDK.Generated.Models;
 using PubNet.SDK.Generated.Packages.Item.Discontinue;
+using PubNet.SDK.Generated.Packages.Item.LocalPatches;
 using PubNet.SDK.Generated.Packages.Item.VersionSources;
 using PubNet.SDK.Generated.Packages.Item.Versions;
 using System.Collections.Generic;
@@ -24,6 +25,11 @@ namespace PubNet.SDK.Generated.Packages.Item
         public global::PubNet.SDK.Generated.Packages.Item.Discontinue.DiscontinueRequestBuilder Discontinue
         {
             get => new global::PubNet.SDK.Generated.Packages.Item.Discontinue.DiscontinueRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The localPatches property</summary>
+        public global::PubNet.SDK.Generated.Packages.Item.LocalPatches.LocalPatchesRequestBuilder LocalPatches
+        {
+            get => new global::PubNet.SDK.Generated.Packages.Item.LocalPatches.LocalPatchesRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The versions property</summary>
         public global::PubNet.SDK.Generated.Packages.Item.Versions.VersionsRequestBuilder Versions
