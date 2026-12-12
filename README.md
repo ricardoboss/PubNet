@@ -5,16 +5,18 @@
 
 A self-hosted registry for private Dart and Flutter packages. Publish internal libraries and install them with the standard Dart tooling, without sending your packages to pub.dev.
 
-![PubNet’s home page in light mode and dark mode, shown side by side](.github/media/pubnet-light-dark.png)
+![PubNet homepage with light mode at upper left and dark mode at lower right](.github/media/pubnet-light-dark.png)
 
 - **For teams:** Publish with `dart pub publish` and install with `dart pub get`. Package reads and writes require an account.
 - **For operators:** Run your own registry with Docker and PostgreSQL. Manage authors and instance settings from the web UI, and configure an upstream registry for packages you don’t host.
 
-[Hosting guide](HOSTING.md) · [Development guide](DEVELOPMENT.md) · [Releases](https://github.com/ricardoboss/PubNet/releases)
+[Hosting](HOSTING.md) · [Development](DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md) · [Releases](https://github.com/ricardoboss/PubNet/releases)
 
-## Contributions
+## Package pages
 
-Fork the repository, create a branch, and open a pull request. See the [development guide](DEVELOPMENT.md) for the local workflow.
+![Published Dart package with its version, description, and rendered README](.github/media/pubnet-package.png)
+
+![Version history for the same package, showing three published versions](.github/media/pubnet-versions.png)
 
 ## License
 
