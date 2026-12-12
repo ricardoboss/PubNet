@@ -1,0 +1,6 @@
+<NavLink href="@TextGenerator.HrefToDependency(PackageName)">@PackageName</NavLink>
+
+@code {
+	[Parameter, EditorRequired]
+	public string PackageName { get; set; } = null!;
+}

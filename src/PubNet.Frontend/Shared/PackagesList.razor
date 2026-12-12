@@ -25,7 +25,7 @@
 					{
 						<td>@package.LatestVersion</td>
 						<td>
-							<abbr title="@package.LatestPublishedAtUtc.ToString()">@(package.LatestPublishedAtUtc.Humanize())</abbr>
+							<PublicationTime Timestamp="@package.LatestPublishedAtUtc"/>
 						</td>
 					}
 					else

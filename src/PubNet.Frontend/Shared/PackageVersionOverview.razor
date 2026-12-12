@@ -81,7 +81,7 @@ else
 								<ul>
 									@foreach (var dependency in Version.Pubspec.Dependencies.AdditionalData.Keys)
 									{
-										<li><NavLink href="@TextGenerator.HrefToDependency(dependency)">@dependency</NavLink></li>
+										<li><DependencyLink PackageName="@dependency"/></li>
 									}
 								</ul>
 							}
@@ -95,7 +95,7 @@ else
 								<ul>
 									@foreach (var dependency in Version.Pubspec.DevDependencies.AdditionalData.Keys)
 									{
-										<li><NavLink href="@TextGenerator.HrefToDependency(dependency)">@dependency</NavLink></li>
+										<li><DependencyLink PackageName="@dependency"/></li>
 									}
 								</ul>
 							}

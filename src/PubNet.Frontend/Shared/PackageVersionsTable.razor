@@ -41,12 +41,12 @@
 							@if (version.AlternatePublished is { } alternate)
 							{
 								var mirrored = version.Mirrored is true;
-								<div><strong>@(mirrored ? "Mirrored" : "Local") (active)</strong>: @PublicationDate(version.Published)</div>
-								<div>@(mirrored ? "Local" : "Mirrored"): @PublicationDate(alternate)</div>
+								<div><strong>@(mirrored ? "Mirrored" : "Local") (active)</strong>: <PublicationTime Timestamp="@version.Published"/></div>
+								<div>@(mirrored ? "Local" : "Mirrored"): <PublicationTime Timestamp="@alternate"/></div>
 							}
 							else
 							{
-								@PublicationDate(version.Published)
+								<PublicationTime Timestamp="@version.Published"/>
 							}
 						</td>
 						@if (ShowVersionBadges)
@@ -187,16 +187,6 @@
 	private PackageVersionSourceDto? FindSourceChoice(string? version) =>
 		SourceChoices.FirstOrDefault(s => s.Version == version && (s.UseUpstream is true || s.UpstreamSha256 is not null));
 
-	private static RenderFragment PublicationDate(DateTimeOffset? date) => @<text>
-		@if (date is { } timestamp && timestamp != default)
-		{
-			<abbr title="@timestamp.ToString()">@timestamp.Humanize()</abbr>
-		}
-		else
-		{
-			<text>Date unknown</text>
-		}
-	</text>;
 
 	private RenderFragment VersionSourceAction(PackageVersionSourceDto source) => @<MudButton
 		Size="Size.Small" Color="Color.Primary" Disabled="@Editing"

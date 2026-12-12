@@ -26,7 +26,7 @@
 					@if (Version is not null)
 					{
 						@:&nbsp;
-						<abbr title="@Version.Published.ToString()">@(Version.Published.Humanize())</abbr>
+						<PublicationTime Timestamp="@Version.Published"/>
 					}
 				</MudText>
 			}

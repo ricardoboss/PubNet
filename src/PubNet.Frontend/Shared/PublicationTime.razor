@@ -1,0 +1,13 @@
+@if (Timestamp is { } timestamp && timestamp != default)
+{
+	<abbr title="@timestamp.ToString()">@timestamp.Humanize()</abbr>
+}
+else
+{
+	<text>Date unknown</text>
+}
+
+@code {
+	[Parameter]
+	public DateTimeOffset? Timestamp { get; set; }
+}
