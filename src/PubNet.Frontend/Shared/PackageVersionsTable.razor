@@ -299,7 +299,7 @@
 	{
 		if (Package?.Name is not { } packageName || version is null) return;
 
-		if (!await ConfirmationDialog.AskAsync(Dialogs, $"Retract {packageName} {version}?",
+		if (!await Dialogs.ConfirmAsync($"Retract {packageName} {version}?",
 			"This cannot be undone.", "Retract version", destructive: true))
 			return;
 

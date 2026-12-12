@@ -41,20 +41,6 @@
 		MaxWidth = MaxWidth.Small,
 	};
 
-	public static async Task<bool> AskAsync(IDialogService dialogs, string title, string message, string confirmText,
-		bool destructive = false)
-	{
-		var parameters = new DialogParameters<ConfirmationDialog>
-		{
-			{ dialog => dialog.Message, message },
-			{ dialog => dialog.ConfirmText, confirmText },
-			{ dialog => dialog.ConfirmColor, destructive ? Color.Error : Color.Primary },
-		};
-
-		var reference = await dialogs.ShowAsync<ConfirmationDialog>(title, parameters, Options);
-		return await reference.Result is { Canceled: false };
-	}
-
 	private void Cancel() => Dialog.Cancel();
 
 	private Task ConfirmAsync()

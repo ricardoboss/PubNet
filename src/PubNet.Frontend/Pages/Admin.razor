@@ -132,7 +132,7 @@
 	{
 		var action = isAdmin ? "Promote" : "Demote";
 		var message = isAdmin ? "This author will gain admin access." : "This author will lose admin access.";
-		if (!await ConfirmationDialog.AskAsync(Dialogs, $"{action} {author.UserName}?", message, action))
+		if (!await Dialogs.ConfirmAsync($"{action} {author.UserName}?", message, action))
 			return;
 
 		var demotingSelf = !isAdmin && await Auth.IsSelfAsync(author.UserName!);

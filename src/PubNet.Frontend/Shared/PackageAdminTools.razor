@@ -83,7 +83,7 @@
 	{
 		if (Package?.Name is not { } packageName) return;
 
-		if (!await ConfirmationDialog.AskAsync(Dialogs, $"Delete {packageName}?",
+		if (!await Dialogs.ConfirmAsync($"Delete {packageName}?",
 			"All versions will be deleted and you can no longer install the package with 'pub get'.",
 			"Delete package", destructive: true))
 			return;
