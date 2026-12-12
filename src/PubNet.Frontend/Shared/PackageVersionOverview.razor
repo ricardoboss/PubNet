@@ -81,7 +81,7 @@ else
 								<ul>
 									@foreach (var dependency in Version.Pubspec.Dependencies.AdditionalData.Keys)
 									{
-										<li><DependencyLink PackageName="@dependency"/></li>
+										<li><PackageLink PackageName="@dependency"/></li>
 									}
 								</ul>
 							}
@@ -95,7 +95,7 @@ else
 								<ul>
 									@foreach (var dependency in Version.Pubspec.DevDependencies.AdditionalData.Keys)
 									{
-										<li><DependencyLink PackageName="@dependency"/></li>
+										<li><PackageLink PackageName="@dependency"/></li>
 									}
 								</ul>
 							}

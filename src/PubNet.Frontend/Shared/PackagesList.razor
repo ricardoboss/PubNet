@@ -19,7 +19,7 @@
 			{
 				<tr>
 					<th scope="row">
-						<NavLink href="@("/packages/" + package.Name)">@package.Name</NavLink>
+						<PackageLink PackageName="@package.Name"/>
 					</th>
 					@if (package.LatestVersion is not null)
 					{

@@ -1,4 +1,4 @@
-<NavLink href="@TextGenerator.HrefToDependency(PackageName)">@PackageName</NavLink>
+<NavLink href="@("/packages/" + PackageName)">@PackageName</NavLink>
 
 @code {
 	[Parameter, EditorRequired]
