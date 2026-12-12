@@ -1,5 +1,5 @@
-using System.Diagnostics;
-using System.Runtime.InteropServices;
+using CliWrap;
+using CliWrap.Buffered;
 
 namespace PubNet.Worker.Services;
 
@@ -7,69 +7,49 @@ public class DartCli(ILogger<DartCli> logger)
 {
 	private string? _dartBinary;
 
-	private async Task<string> FindDartBinaryAsync(CancellationToken cancellationToken = default)
+	private async Task<string> FindDartBinaryAsync(CancellationToken cancellationToken)
 	{
 		if (_dartBinary is not null)
 			return _dartBinary;
 
-		if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-			_dartBinary = await RunProcess("where.exe", "dart.bat");
-		else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux) || RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
-			_dartBinary = await RunProcess("which", "dart");
-		else
-			throw new NotSupportedException("Your platform is not supported.");
+		var (lookup, binary) = OperatingSystem.IsWindows() ? ("where.exe", "dart.bat")
+			: OperatingSystem.IsLinux() || OperatingSystem.IsMacOS() ? ("which", "dart")
+			: throw new NotSupportedException("Your platform is not supported.");
 
-		Debug.Assert(_dartBinary is not null);
+		var result = await Cli.Wrap(lookup)
+			.WithArguments([binary])
+			.WithValidation(CommandResultValidation.None)
+			.ExecuteBufferedAsync(cancellationToken);
 
-		return _dartBinary;
+		if (result.ExitCode != 0)
+			throw new InvalidOperationException($"Unable to find {binary} ({result.StandardError})");
 
-		async Task<string> RunProcess(string findBin, string dartBin)
-		{
-			var process = Process.Start(new ProcessStartInfo
-			{
-				FileName = findBin,
-				Arguments = dartBin,
-				RedirectStandardOutput = true,
-				RedirectStandardError = true,
-			}) ?? throw new($"Unable to search {dartBin}");
-			await process.WaitForExitAsync(cancellationToken);
+		if (result.StandardError.Length > 0)
+			throw new InvalidOperationException(result.StandardError);
 
-			var errors = await process.StandardError.ReadToEndAsync(cancellationToken);
-			if (process.ExitCode != 0) throw new($"Unable to find {dartBin} ({errors})");
-
-			if (errors.Length > 0) throw new(errors);
-
-			var binPath = await process.StandardOutput.ReadLineAsync(cancellationToken) ?? throw new("Unable to determine binary path");
-			return binPath;
-		}
+		using var output = new StringReader(result.StandardOutput);
+		return _dartBinary = output.ReadLine() ?? throw new InvalidOperationException("Unable to determine binary path");
 	}
 
-	public async Task<int> Format(string folder, string workingDir, CancellationToken cancellationToken = default)
-	{
-		return await InvokeDart($"format {folder} --set-exit-if-changed", workingDir, cancellationToken);
-	}
+	public Task<int> Format(string folder, string workingDir, CancellationToken cancellationToken = default)
+		=> InvokeDart(["format", folder, "--set-exit-if-changed"], workingDir, cancellationToken);
 
-	public async Task<int> Doc(string workingDir, CancellationToken cancellationToken = default)
-	{
-		return await InvokeDart("doc", workingDir, cancellationToken);
-	}
+	public Task<int> Doc(string workingDir, CancellationToken cancellationToken = default)
+		=> InvokeDart(["doc"], workingDir, cancellationToken);
 
-	public async Task<int> InvokeDart(string command, string workingDirectory,
+	public async Task<int> InvokeDart(string[] arguments, string workingDirectory,
 		CancellationToken cancellationToken = default)
 	{
-		var psi = new ProcessStartInfo
-		{
-			FileName = await FindDartBinaryAsync(cancellationToken),
-			Arguments = command,
-			WorkingDirectory = workingDirectory,
-			UseShellExecute = true,
-		};
+		var command = Cli.Wrap(await FindDartBinaryAsync(cancellationToken))
+			.WithArguments(arguments)
+			.WithWorkingDirectory(workingDirectory)
+			.WithValidation(CommandResultValidation.None)
+			.WithStandardOutputPipe(PipeTarget.ToStream(Console.OpenStandardOutput()))
+			.WithStandardErrorPipe(PipeTarget.ToStream(Console.OpenStandardError()));
 
-		logger.LogTrace("Invoking dart binary with {Command} in {WorkingDirectory}", command, workingDirectory);
+		logger.LogTrace("Invoking dart binary with {Command} in {WorkingDirectory}", command.Arguments, workingDirectory);
 
-		using var proc = Process.Start(psi) ?? throw new("Unable to start dart process");
-		await proc.WaitForExitAsync(cancellationToken);
-
-		return proc.ExitCode;
+		var result = await command.ExecuteAsync(cancellationToken);
+		return result.ExitCode;
 	}
 }
