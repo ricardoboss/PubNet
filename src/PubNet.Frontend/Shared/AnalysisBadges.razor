@@ -6,14 +6,12 @@
 <div class="d-flex flex-wrap align-center gap-1">
 	@if (Mirrored)
 	{
-		<a href="@("https://pub.dev/packages/" + PackageName)" target="_blank" rel="noopener noreferrer">
-			<MudChip T="string" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Secondary">Mirrored from pub.dev</MudChip>
-		</a>
+		<MudChip T="string" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Secondary">Mirrored</MudChip>
 	}
 
 	@if (PackageDto?.LocalPatchesEnabled is true && !HideNonVersionSpecificBadges)
 	{
-		<MudChip T="string" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Info">Local + upstream</MudChip>
+		<MudChip T="string" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Warning">Local packages</MudChip>
 	}
 
 	@if (AnalysisDto?.DocumentationHref is not null)
