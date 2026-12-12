@@ -1,5 +1,6 @@
 ﻿@using MudBlazor
 @inject IPackagesService PackagesService
+@inject IPackageVersionSourcesService Sources
 @inject IAnalysisService AnalysisService
 @inject IAuthenticationService Auth
 @inject AlertService Alert
@@ -13,6 +14,10 @@
 		@(PackageVersions is { Count: > 0 } ? "No version is available to display." : "This package has no published versions.")
 	</MudAlert>
 	@AdminToolsCard
+	@if (UnavailableSourceChoices.Any())
+	{
+		@VersionsTable
+	}
 }
 else
 {
@@ -22,7 +27,7 @@ else
 				<PackageHeader Package="@Package" Version="@Version"/>
 				<MudCard>
 					<MudCardContent>
-						<MudTabs Rounded="true" KeepPanelsAlive="true" TabPanelsClass="pt-4 overflow-x-auto">
+						<MudTabs Rounded="true" KeepPanelsAlive="true" ActivePanelIndex="@ActiveTabIndex" ActivePanelIndexChanged="@ActiveTabIndexChanged" TabPanelsClass="pt-4 overflow-x-auto">
 							<MudTabPanel Text="README">
 								@if (!string.IsNullOrWhiteSpace(Analysis?.ReadmeText))
 								{
@@ -38,76 +43,7 @@ else
 								}
 							</MudTabPanel>
 							<MudTabPanel Text="Versions">
-								@if (PackageVersions is not null)
-								{
-									<MudSimpleTable Dense="true" Hover="true" Style="overflow-x: auto;">
-										<thead>
-											<tr>
-												<th scope="col">Version</th>
-												<th scope="col">Published At</th>
-												@if (ShowVersionBadges)
-												{
-													<th scope="col">Badges</th>
-												}
-												@if (ShowPackageAdminTools)
-												{
-													<th scope="col">Actions</th>
-												}
-											</tr>
-										</thead>
-										<tbody>
-											@foreach (var version in PackageVersions.OrderByDescending(v => v.Published).Take(10))
-											{
-												<tr>
-													<th scope="row">
-														<NavLink href="@($"/packages/{Package?.Name}/versions/{TextGenerator.VersionToUrlSegment(version.Version)}")">
-															<code>@version.Version</code>
-														</NavLink>
-														<ClickToCopyButton Content="@(PubspecVersionText(version.Version))"/>
-													</th>
-													<td>
-														<abbr title="@version.Published.ToString()">@(version.Published.Humanize())</abbr>
-													</td>
-													@if (ShowVersionBadges)
-													{
-														<td>
-															<AnalysisBadges PackageDto="@Package" PackageVersionDto="@version" HideNonVersionSpecificBadges="@true"/>
-														</td>
-													}
-													@if (ShowPackageAdminTools)
-													{
-														<td>
-															@if (version.Mirrored is not true)
-															{
-																<MudStack Row="true" Spacing="1">
-																	@if (version.Retracted == false)
-																	{
-																		<MudButton Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Warning"
-																		           OnClick="() => OnRetractVersionClicked(version.Version)" Disabled="@Editing">Retract</MudButton>
-																	}
-																	<MudButton Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Error"
-																	           OnClick="() => OnDeleteVersionClicked(version.Version)" Disabled="@Editing">Delete</MudButton>
-																</MudStack>
-															}
-														</td>
-													}
-												</tr>
-											}
-											@if (PackageVersions.Count > 10)
-											{
-												<tr>
-													<td colspan="@(2 + (ShowVersionBadges ? 1 : 0) + (ShowPackageAdminTools ? 1 : 0))">
-														&hellip; and @(PackageVersions.Count - 10) older versions
-													</td>
-												</tr>
-											}
-										</tbody>
-									</MudSimpleTable>
-								}
-								else
-								{
-									<MudText><em>No versions found.</em></MudText>
-								}
+								@VersionsTable
 							</MudTabPanel>
 						</MudTabs>
 					</MudCardContent>
@@ -181,6 +117,105 @@ else
 	[Parameter]
 	public EventCallback OnPackageChanged { get; set; }
 
+	[Parameter]
+	public int ActiveTabIndex { get; set; }
+
+	[Parameter]
+	public EventCallback<int> ActiveTabIndexChanged { get; set; }
+
+	private RenderFragment VersionsTable => @<text>
+		@if (PackageVersions is not null || UnavailableSourceChoices.Any())
+		{
+			var versions = PackageVersions ?? [];
+			var orderedVersions = versions.OrderByDescending(v => v.Published).ToList();
+			var visibleVersions = orderedVersions.Take(10).Concat(orderedVersions.Skip(10)
+				.Where(v => FindSourceChoice(v.Version) is not null)).ToList();
+			<MudSimpleTable Dense="true" Hover="true" Style="overflow-x: auto;">
+				<thead>
+					<tr>
+						<th scope="col">Version</th>
+						<th scope="col">Published At</th>
+						@if (ShowVersionBadges)
+						{
+							<th scope="col">Badges</th>
+						}
+						@if (ShowPackageAdminTools)
+						{
+							<th scope="col">Actions</th>
+						}
+					</tr>
+				</thead>
+				<tbody>
+					@foreach (var version in visibleVersions)
+					{
+						<tr>
+							<th scope="row">
+								<NavLink href="@($"/packages/{Package?.Name}/versions/{TextGenerator.VersionToUrlSegment(version.Version)}")">
+									<code>@version.Version</code>
+								</NavLink>
+								<ClickToCopyButton Content="@(PubspecVersionText(version.Version))"/>
+							</th>
+							<td>
+								<abbr title="@version.Published.ToString()">@(version.Published.Humanize())</abbr>
+							</td>
+							@if (ShowVersionBadges)
+							{
+								<td>
+									<AnalysisBadges PackageDto="@Package" PackageVersionDto="@version" HideNonVersionSpecificBadges="@true"/>
+								</td>
+							}
+							@if (ShowPackageAdminTools)
+							{
+								<td>
+									@if (FindSourceChoice(version.Version) is { } source)
+									{
+										@VersionSourceAction(source)
+									}
+									@if (version.Mirrored is not true)
+									{
+										<MudStack Row="true" Spacing="1">
+											@if (version.Retracted == false)
+											{
+												<MudButton Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Warning"
+												           OnClick="() => OnRetractVersionClicked(version.Version)" Disabled="@Editing">Retract</MudButton>
+											}
+											<MudButton Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Error"
+											           OnClick="() => OnDeleteVersionClicked(version.Version)" Disabled="@Editing">Delete</MudButton>
+										</MudStack>
+									}
+								</td>
+							}
+						</tr>
+					}
+					@foreach (var source in UnavailableSourceChoices)
+					{
+						<tr>
+							<th scope="row"><code>@source.Version</code></th>
+							<td>&hellip;</td>
+							@if (ShowVersionBadges)
+							{
+								<td>Mirrored version unavailable</td>
+							}
+							<td>@VersionSourceAction(source)</td>
+						</tr>
+					}
+					@if (versions.Count > visibleVersions.Count)
+					{
+						<tr>
+							<td colspan="@(2 + (ShowVersionBadges ? 1 : 0) + (ShowPackageAdminTools ? 1 : 0))">
+								&hellip; and @(versions.Count - visibleVersions.Count) older versions
+							</td>
+						</tr>
+					}
+				</tbody>
+			</MudSimpleTable>
+		}
+		else
+		{
+			<MudText><em>No versions found.</em></MudText>
+		}
+	</text>;
+
 	private RenderFragment AdminToolsCard => @<text>
 		@if (Package?.Name is { } sourcePackage && (ShowPackageAdminTools || IsMirrored))
 		{
@@ -188,7 +223,7 @@ else
 				<MudCardContent>
 					<MudStack Spacing="2">
 						<MudText Typo="Typo.h6" HtmlTag="h2">Package Admin Tools</MudText>
-						@if (ShowPackageAdminTools)
+						@if (ShowPackageAdminTools && !LocalPatchesEnabled)
 						{
 							<PackageAdminToolbar Package="@Package"
 							                     Editing="@Editing"
@@ -205,7 +240,53 @@ else
 
 	private bool IsMirrored => Package?.Mirrored ?? false;
 
-	private bool ShowVersionBadges => !IsMirrored || Package?.LocalPatchesEnabled is true;
+	private bool LocalPatchesEnabled => Package?.LocalPatchesEnabled is true;
+
+	private bool ShowVersionBadges => !IsMirrored || LocalPatchesEnabled;
+
+	private IReadOnlyList<PackageVersionSourceDto> SourceChoices { get; set; } = [];
+
+	private IEnumerable<PackageVersionSourceDto> UnavailableSourceChoices =>
+		SourceChoices.Where(s => s.UseUpstream is true && PackageVersions?.Any(v => v.Version == s.Version) is not true);
+
+	private PackageVersionSourceDto? FindSourceChoice(string? version) =>
+		SourceChoices.FirstOrDefault(s => s.Version == version && (s.UseUpstream is true || s.UpstreamSha256 is not null));
+
+	private RenderFragment VersionSourceAction(PackageVersionSourceDto source) => @<MudButton
+		Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Disabled="@Editing"
+		OnClick="() => SwitchVersionSourceAsync(source)">
+		@(source.UseUpstream is true ? "Use local" : "Use mirrored")
+	</MudButton>;
+
+	private async Task SwitchVersionSourceAsync(PackageVersionSourceDto source)
+	{
+		if (Package?.Name is not { } packageName || source.Version is not { } version)
+			return;
+
+		var useUpstream = source.UseUpstream is not true;
+		var upstreamHash = source.UpstreamSha256;
+		if (useUpstream && upstreamHash is null)
+			return;
+
+		if ((upstreamHash is null || !string.Equals(source.LocalSha256, upstreamHash, StringComparison.OrdinalIgnoreCase)) &&
+			!await Alert.Confirm($"Switch {version} to the {(useUpstream ? "mirrored" : "local")} copy? The archive may change. Dart clients may still have the previous archive cached or locked."))
+			return;
+
+		await OnEditing.InvokeAsync(true);
+		try
+		{
+			await Sources.SetAsync(packageName, version, useUpstream, upstreamHash);
+			await OnPackageChanged.InvokeAsync();
+		}
+		catch (PubNetSdkException)
+		{
+			await OnError.InvokeAsync("Could not switch the version source. Reload the page to check its current state.");
+		}
+		finally
+		{
+			await OnEditing.InvokeAsync(false);
+		}
+	}
 
 	private bool IsVersionMirrored => Version?.Mirrored ?? IsMirrored;
 
@@ -230,6 +311,18 @@ else
 			return;
 
 		ShowPackageAdminTools = !IsMirrored && ((Package.Author?.UserName is { } username && await Auth.IsSelfAsync(username)) || await Auth.IsAdminAsync());
+
+		if (ShowPackageAdminTools && LocalPatchesEnabled && Package.Name is { } packageName)
+		{
+			try
+			{
+				SourceChoices = await Sources.GetAsync(packageName);
+			}
+			catch (PubNetSdkException)
+			{
+				await OnError.InvokeAsync("Version sources could not be loaded.");
+			}
+		}
 
 		if (Version is null || IsVersionMirrored)
 			return;

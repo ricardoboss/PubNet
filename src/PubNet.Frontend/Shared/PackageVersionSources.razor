@@ -3,56 +3,20 @@
 @inject AlertService Alert
 @inject NavigationManager Nav
 
-<MudStack Spacing="1" AlignItems="AlignItems.Start">
+<div class="d-flex flex-wrap align-center gap-1">
 	@if (!Enabled)
 	{
-		<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="EnableAsync" Disabled="@_busy">Enable local patches</MudButton>
+		<MudButton Variant="Variant.Filled" Size="Size.Small" Color="Color.Primary" OnClick="EnableAsync" Disabled="@_busy">Enable local patches</MudButton>
 	}
 	else
 	{
-		<MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="() => _confirmDisable = true" Disabled="@_busy">Disable local patches</MudButton>
-		@if (!IsMirrored)
-		{
-			<MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="ToggleAsync" Disabled="@_busy">@(_open ? "Hide version sources" : "Manage version sources")</MudButton>
-		}
+		<MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Error" OnClick="() => _confirmDisable = true" Disabled="@_busy">Disable local patches</MudButton>
 	}
-	@if (!_open && _error is not null)
-	{
-		<MudAlert Severity="Severity.Error">@_error</MudAlert>
-	}
-	@if (_open && Enabled && !IsMirrored)
-	{
-		@if (_error is not null)
-		{
-			<MudAlert Severity="Severity.Error">@_error</MudAlert>
-		}
-		@if (_items is not null)
-		{
-			<MudSimpleTable Dense="true">
-				<thead>
-					<tr><th scope="col">Version</th><th scope="col">Source</th><th scope="col">Action</th></tr>
-				</thead>
-				<tbody>
-					@foreach (var entry in _items)
-					{
-						<tr>
-							<th scope="row"><code>@entry.Version</code></th>
-							<td>@SourceLabel(entry)</td>
-							<td>
-								@if (entry.Version is not null && (entry.UseUpstream is true || entry.UpstreamSha256 is not null))
-								{
-									<MudButton Size="Size.Small" Disabled="@_busy" OnClick="() => SwitchAsync(entry)">
-										@(entry.UseUpstream is true ? "Use local" : "Use upstream")
-									</MudButton>
-								}
-							</td>
-						</tr>
-					}
-				</tbody>
-			</MudSimpleTable>
-		}
-	}
-</MudStack>
+</div>
+@if (_error is not null)
+{
+	<MudAlert Severity="Severity.Error">@_error</MudAlert>
+}
 
 <MudDialog @bind-Visible="_confirmDisable" Options="@DisableDialogOptions">
 	<TitleContent>Disable local patches?</TitleContent>
@@ -81,9 +45,7 @@
 	[Parameter]
 	public bool IsMirrored { get; set; }
 
-	private IReadOnlyList<PackageVersionSourceDto>? _items;
 	private string? _error;
-	private bool _open;
 	private bool _busy;
 	private bool _confirmDisable;
 	private static readonly DialogOptions DisableDialogOptions = new()
@@ -92,12 +54,6 @@
 		CloseOnEscapeKey = true,
 		MaxWidth = MaxWidth.Small,
 	};
-
-	private static string SourceLabel(PackageVersionSourceDto entry)
-	{
-		return entry.UseUpstream is not true ? "Local" :
-			entry.UpstreamSha256 is null ? "Upstream (unavailable)" : "Upstream";
-	}
 
 	private async Task EnableAsync()
 	{
@@ -141,57 +97,4 @@
 		}
 	}
 
-	private async Task ToggleAsync()
-	{
-		_open = !_open;
-		if (!_open)
-			return;
-
-		_busy = true;
-		_error = null;
-		try
-		{
-			_items = await Sources.GetAsync(PackageName);
-		}
-		catch (PubNetSdkException)
-		{
-			_error = "Version sources could not be loaded.";
-		}
-		finally
-		{
-			_busy = false;
-		}
-	}
-
-	private async Task SwitchAsync(PackageVersionSourceDto entry)
-	{
-		if (entry.Version is not { } version)
-			return;
-
-		var useUpstream = entry.UseUpstream is not true;
-		var upstreamHash = entry.UpstreamSha256;
-		if (useUpstream && upstreamHash is null)
-			return;
-
-		if ((upstreamHash is null || !string.Equals(entry.LocalSha256, upstreamHash, StringComparison.OrdinalIgnoreCase)) &&
-			!await Alert.Confirm($"Switch {version} to {(useUpstream ? "upstream" : "local")}? The archive may change. Dart clients may still have the previous archive cached or locked."))
-			return;
-
-		_busy = true;
-		_error = null;
-		try
-		{
-			await Sources.SetAsync(PackageName, version, useUpstream, upstreamHash);
-			_items = await Sources.GetAsync(PackageName);
-			await OnChanged.InvokeAsync();
-		}
-		catch (PubNetSdkException)
-		{
-			_error = "Could not confirm the source change. Reopen version sources to check its current state.";
-		}
-		finally
-		{
-			_busy = false;
-		}
-	}
 }

@@ -47,5 +47,7 @@
 
 	private string Title => PackageName + (Version is null ? string.Empty : $": {Version.Version}");
 
-		private string? AuthorUserName => Package?.Author?.UserName;
+			private string? AuthorUserName => (Version?.Mirrored ?? Package?.Mirrored) is true
+		? null
+		: Package?.Author?.UserName;
 }

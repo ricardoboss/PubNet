@@ -18,7 +18,8 @@
 			OnInfo="i => Info = i"
 			OnEditing="e => Editing = e"
 			Editing="@Editing"
-			OnPackageChanged="ReloadPackage"/>
+			OnPackageChanged="ReloadPackage"
+			@bind-ActiveTabIndex="ActiveTabIndex"/>
 	}
 
 	<div aria-live="polite">
@@ -54,11 +55,14 @@
 
 	private bool Editing { get; set; }
 
+	private int ActiveTabIndex { get; set; }
+
 
 	protected override async Task OnParametersSetAsync()
 	{
 		await base.OnParametersSetAsync();
 
+		ActiveTabIndex = 0;
 		await ReloadPackage();
 	}
 
