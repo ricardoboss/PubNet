@@ -21,6 +21,19 @@ internal sealed class ApiPackageVersionSourcesService(PubNetApiClient apiClient,
 		}
 	}
 
+	public async Task DisableLocalPatchesAsync(string package, CancellationToken cancellationToken = default)
+	{
+		try
+		{
+			await apiClient.Packages[package].LocalPatches.DeleteAsync(cancellationToken: cancellationToken);
+			(packages as CachingPackagesService)?.PurgeCache(package, null);
+		}
+		catch (ApiException e)
+		{
+			throw new UnexpectedResponseException(e);
+		}
+	}
+
 	public async Task<IReadOnlyList<PackageVersionSourceDto>> GetAsync(string package,
 		CancellationToken cancellationToken = default)
 	{

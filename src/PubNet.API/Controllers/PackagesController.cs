@@ -157,6 +157,41 @@ public class PackagesController(
 		return NoContent();
 	}
 
+	[HttpDelete("{name}/local-patches")]
+	[ProducesResponseType(StatusCodes.Status204NoContent)]
+	[ProducesResponseType(PubNetStatusCodes.Status403Forbidden, Type = typeof(ForbiddenErrorDto))]
+	public async Task<IActionResult> DisableLocalPatches(string name, [FromServices] ApplicationRequestContext context,
+		CancellationToken cancellationToken = default)
+	{
+		var author = await context.RequireAuthorAsync(User, db, cancellationToken);
+
+		await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+		var link = await db.LocalPatchPackages.FindAsync([name], cancellationToken);
+		if (link is null)
+			return NoContent();
+
+		var package = await db.Packages
+			.Include(p => p.Versions)
+			.ThenInclude(v => v.Analysis)
+			.FirstOrDefaultAsync(p => p.Name == name, cancellationToken);
+
+		if (package is not null && !author.CanManage(package))
+			return Error<ForbiddenErrorDto>(PubNetStatusCodes.Status403Forbidden, "You don't own this package");
+
+		db.LocalPatchPackages.Remove(link);
+		if (package is null)
+			await db.SaveChangesAsync(cancellationToken);
+		else
+			await DeleteLocalPackageRecordsAsync(package, cancellationToken);
+
+		await transaction.CommitAsync(cancellationToken);
+
+		if (package is not null)
+			await DeleteLocalPackageStorageAsync(name, cancellationToken);
+
+		return NoContent();
+	}
+
 	[HttpPatch("{name}/discontinue")]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(PackageDto))]
 	[ProducesResponseType(PubNetStatusCodes.Status403Forbidden, Type = typeof(ForbiddenErrorDto))]
@@ -198,6 +233,7 @@ public class PackagesController(
 		var package = await db.Packages
 			.Where(p => p.Name == name)
 			.Include(p => p.Versions)
+			.ThenInclude(v => v.Analysis)
 			.FirstOrDefaultAsync(cancellationToken);
 
 		if (package is null)
@@ -206,32 +242,29 @@ public class PackagesController(
 		if (!author.CanManage(package))
 			return Error<ForbiddenErrorDto>(PubNetStatusCodes.Status403Forbidden, "You don't own this package");
 
-		// decouple analyses from versions
-		await db.PackageVersions
-			.Where(v => v.PackageName == name)
-			.ForEachAsync(v => v.Analysis = null, cancellationToken);
-		await db.SaveChangesAsync(cancellationToken);
+		await DeleteLocalPackageRecordsAsync(package, cancellationToken);
+		await DeleteLocalPackageStorageAsync(name, cancellationToken);
 
-		// remove decoupled analyses
-		db.PackageVersionAnalyses.RemoveRange(
-			db.PackageVersionAnalyses
-				.Include(a => a.Version)
-				.Where(a => package.Versions.Any(v => v == a.Version))
-		);
-		await db.SaveChangesAsync(cancellationToken);
+		return NoContent();
+	}
 
-		// remove reference to latest version
+	private async Task DeleteLocalPackageRecordsAsync(Package package, CancellationToken cancellationToken)
+	{
+		var analyses = package.Versions.Select(v => v.Analysis).OfType<PackageVersionAnalysis>().ToArray();
+		foreach (var version in package.Versions)
+			version.Analysis = null;
+
 		package.Latest = null;
 		await db.SaveChangesAsync(cancellationToken);
 
-		// remove package versions
+		db.PackageVersionAnalyses.RemoveRange(analyses);
 		db.PackageVersions.RemoveRange(package.Versions);
-		await db.SaveChangesAsync(cancellationToken);
-
-		// finally, delete the package itself
 		db.Packages.Remove(package);
 		await db.SaveChangesAsync(cancellationToken);
+	}
 
+	private async Task DeleteLocalPackageStorageAsync(string name, CancellationToken cancellationToken)
+	{
 		try
 		{
 			await storageProvider.DeletePackageAsync(name, cancellationToken);
@@ -240,9 +273,8 @@ public class PackagesController(
 		{
 			logger.LogError(e, "Failed to delete package from storage");
 		}
-
-		return NoContent();
 	}
+
 
 	[HttpGet("{name}/versions/{version}")]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(PackageVersionDto))]

@@ -7,6 +7,7 @@ using PubNet.API.Controllers;
 using PubNet.API.DTO.Packages;
 using PubNet.API.Services;
 using PubNet.Database.Models;
+using PubNet.Common.Interfaces;
 
 namespace PubNet.API.Tests;
 
@@ -111,9 +112,64 @@ public class PackageVersionSourceTests
 		Assert.That(package?.LocalPatchesEnabled, Is.True);
 	}
 
-	private static PackagesController Controller(TestEnvironment env, FixtureUpstream fixture)
+	[Test]
+	public async Task DisablingAnUnclaimedMirrorRemovesTheLinkWithoutDeletingArchives()
 	{
-		return new(NullLogger<PackagesController>.Instance, env.Db, null!, new(fixture))
+		using var env = new TestEnvironment();
+		var author = await env.AddAuthorAsync("operator", Role.Default);
+		var context = new ApplicationRequestContext { Author = author };
+		var storage = new Mock<IPackageStorageProvider>(MockBehavior.Strict);
+		var controller = Controller(env, new FixtureUpstream(), storage.Object);
+
+		Assert.That(await controller.EnableLocalPatches("contoso", context), Is.TypeOf<NoContentResult>());
+		Assert.That(await controller.DisableLocalPatches("contoso", context), Is.TypeOf<NoContentResult>());
+
+		var package = (await controller.GetByName("contoso") as OkObjectResult)?.Value as PackageDto;
+		Assert.That(package?.Mirrored, Is.True);
+		Assert.That(package?.LocalPatchesEnabled, Is.False);
+		Assert.That(env.Db.LocalPatchPackages, Is.Empty);
+		storage.VerifyNoOtherCalls();
+	}
+
+	[Test]
+	public async Task OnlyAnOwnerCanRevertALinkedPackageAndDeleteItsLocalVersions()
+	{
+		using var env = new TestEnvironment();
+		var owner = await env.AddAuthorAsync("owner", Role.Default);
+		var other = await env.AddAuthorAsync("other", Role.Default);
+		var ownerContext = new ApplicationRequestContext { Author = owner };
+		var localVersion = await AddPackage(env, owner);
+		var storage = new Mock<IPackageStorageProvider>(MockBehavior.Strict);
+		storage.Setup(s => s.DeletePackageAsync("contoso", It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+		var controller = Controller(env, new FixtureUpstream(), storage.Object);
+
+		// A similarly named private package cannot be removed through this action before it is linked.
+		Assert.That(await controller.DisableLocalPatches("contoso", ownerContext), Is.TypeOf<NoContentResult>());
+		Assert.That(env.Db.PackageVersions.Single(), Is.SameAs(localVersion));
+		storage.VerifyNoOtherCalls();
+
+		Assert.That(await controller.EnableLocalPatches("contoso", ownerContext), Is.TypeOf<NoContentResult>());
+		var denied = await controller.DisableLocalPatches("contoso", new() { Author = other });
+		Assert.That((denied as ObjectResult)?.StatusCode, Is.EqualTo(StatusCodes.Status403Forbidden));
+		Assert.That(env.Db.PackageVersions.Single(), Is.SameAs(localVersion));
+		storage.VerifyNoOtherCalls();
+
+		Assert.That(await controller.DisableLocalPatches("contoso", ownerContext), Is.TypeOf<NoContentResult>());
+		Assert.That(env.Db.LocalPatchPackages, Is.Empty);
+		Assert.That(env.Db.Packages, Is.Empty);
+		Assert.That(env.Db.PackageVersions, Is.Empty);
+		storage.Verify(s => s.DeletePackageAsync("contoso", It.IsAny<CancellationToken>()), Times.Once);
+
+		var package = (await controller.GetByName("contoso") as OkObjectResult)?.Value as PackageDto;
+		Assert.That(package?.Mirrored, Is.True);
+		Assert.That(package?.LocalPatchesEnabled, Is.False);
+		Assert.That(package?.Versions?.Single(v => v.Version == "1.0.0").ArchiveSha256, Is.EqualTo(UpstreamHash));
+	}
+
+	private static PackagesController Controller(TestEnvironment env, FixtureUpstream fixture,
+		IPackageStorageProvider? storage = null)
+	{
+		return new(NullLogger<PackagesController>.Instance, env.Db, storage!, new(fixture))
 		{
 			ControllerContext = new() { HttpContext = new DefaultHttpContext() },
 		};
