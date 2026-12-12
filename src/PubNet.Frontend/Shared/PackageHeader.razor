@@ -22,7 +22,7 @@
 			else
 			{
 				<MudText Typo="Typo.subtitle1">
-					Published by <AuthorLink Username="@AuthorUserName"/>
+					@(AuthorUserName is null ? "Published by" : "Package owner:") <AuthorLink Username="@AuthorUserName"/>
 					@if (Version is not null)
 					{
 						@:&nbsp;
@@ -47,7 +47,5 @@
 
 	private string Title => PackageName + (Version is null ? string.Empty : $": {Version.Version}");
 
-		private string? AuthorUserName => (Version?.Mirrored ?? Package?.Mirrored) is true
-		? null
-		: Package?.Author?.UserName;
+		private string? AuthorUserName => Package?.Author?.UserName;
 }

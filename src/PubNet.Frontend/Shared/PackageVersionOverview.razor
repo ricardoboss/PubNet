@@ -45,7 +45,7 @@ else
 											<tr>
 												<th scope="col">Version</th>
 												<th scope="col">Published At</th>
-												@if (!IsMirrored)
+												@if (ShowVersionBadges)
 												{
 													<th scope="col">Badges</th>
 												}
@@ -68,7 +68,7 @@ else
 													<td>
 														<abbr title="@version.Published.ToString()">@(version.Published.Humanize())</abbr>
 													</td>
-													@if (!IsMirrored)
+													@if (ShowVersionBadges)
 													{
 														<td>
 															<AnalysisBadges PackageDto="@Package" PackageVersionDto="@version" HideNonVersionSpecificBadges="@true"/>
@@ -96,7 +96,7 @@ else
 											@if (PackageVersions.Count > 10)
 											{
 												<tr>
-													<td colspan="@(2 + (IsMirrored ? 0 : 1) + (ShowPackageAdminTools ? 1 : 0))">
+													<td colspan="@(2 + (ShowVersionBadges ? 1 : 0) + (ShowPackageAdminTools ? 1 : 0))">
 														&hellip; and @(PackageVersions.Count - 10) older versions
 													</td>
 												</tr>
@@ -204,6 +204,8 @@ else
 	</text>;
 
 	private bool IsMirrored => Package?.Mirrored ?? false;
+
+	private bool ShowVersionBadges => !IsMirrored || Package?.LocalPatchesEnabled is true;
 
 	private bool IsVersionMirrored => Version?.Mirrored ?? IsMirrored;
 
