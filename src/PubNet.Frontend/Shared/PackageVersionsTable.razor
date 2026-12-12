@@ -1,0 +1,365 @@
+@using MudBlazor
+@inject IPackagesService PackagesService
+@inject IPackageVersionSourcesService Sources
+@inject AlertService Alert
+@inject TextGenerator TextGen
+
+@if (!ShowOnlyUnavailable || UnavailableSourceChoices.Any())
+{
+	@if (PackageVersions is not null || UnavailableSourceChoices.Any())
+	{
+		var versions = PackageVersions ?? [];
+		var orderedVersions = versions.OrderByDescending(v => v.Published).ToList();
+		var visibleVersions = orderedVersions.Take(10).Concat(orderedVersions.Skip(10)
+			.Where(v => FindSourceChoice(v.Version) is not null)).ToList();
+		<MudSimpleTable Dense="true" Hover="true" Style="overflow-x: auto;">
+			<thead>
+				<tr>
+					<th scope="col">Version</th>
+					<th scope="col">Published At</th>
+					@if (ShowVersionBadges)
+					{
+						<th scope="col">Badges</th>
+					}
+					@if (CanManage)
+					{
+						<th scope="col">Actions</th>
+					}
+				</tr>
+			</thead>
+			<tbody>
+				@foreach (var version in visibleVersions)
+				{
+					<tr>
+						<th scope="row">
+							<NavLink href="@($"/packages/{Package?.Name}/versions/{TextGenerator.VersionToUrlSegment(version.Version)}")">
+								<code>@version.Version</code>
+							</NavLink>
+							<ClickToCopyButton Content="@(PubspecVersionText(version.Version))"/>
+						</th>
+						<td>
+							@if (version.AlternatePublished is { } alternate)
+							{
+								var mirrored = version.Mirrored is true;
+								<div><strong>@(mirrored ? "Mirrored" : "Local") (active)</strong>: @PublicationDate(version.Published)</div>
+								<div>@(mirrored ? "Local" : "Mirrored"): @PublicationDate(alternate)</div>
+							}
+							else
+							{
+								@PublicationDate(version.Published)
+							}
+						</td>
+						@if (ShowVersionBadges)
+						{
+							<td>
+								<AnalysisBadges PackageDto="@Package" PackageVersionDto="@version" HideNonVersionSpecificBadges="@true"/>
+							</td>
+						}
+						@if (CanManage)
+						{
+							<td>
+								<div class="d-flex flex-nowrap align-center gap-1" style="white-space: nowrap;">
+									@if (FindSourceChoice(version.Version) is { } source)
+									{
+										@VersionSourceAction(source)
+									}
+									@if (version.Mirrored is not true)
+									{
+										@if (version.Retracted == false)
+										{
+											<MudButton Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Warning"
+											           OnClick="() => OnRetractVersionClicked(version.Version)" Disabled="@Editing">Retract</MudButton>
+										}
+									}
+									@if (version.Mirrored is not true || FindSourceChoice(version.Version) is not null)
+									{
+										@DeleteVersionAction(version.Version)
+									}
+								</div>
+							</td>
+						}
+					</tr>
+				}
+				@foreach (var source in UnavailableSourceChoices)
+				{
+					<tr>
+						<th scope="row"><code>@source.Version</code></th>
+						<td>&hellip;</td>
+						@if (ShowVersionBadges)
+						{
+							<td>Mirrored version unavailable</td>
+						}
+						<td>
+							<div class="d-flex flex-nowrap align-center gap-1" style="white-space: nowrap;">
+								@VersionSourceAction(source)
+								@DeleteVersionAction(source.Version)
+							</div>
+						</td>
+					</tr>
+				}
+				@if (versions.Count > visibleVersions.Count)
+				{
+					<tr>
+						<td colspan="@(2 + (ShowVersionBadges ? 1 : 0) + (CanManage ? 1 : 0))">
+							&hellip; and @(versions.Count - visibleVersions.Count) older versions
+						</td>
+					</tr>
+				}
+			</tbody>
+		</MudSimpleTable>
+	}
+	else
+	{
+		<MudText><em>No versions found.</em></MudText>
+	}
+}
+
+<MudDialog @bind-Visible="_confirmDeleteVersion" Options="@VersionDialogOptions">
+	<TitleContent>@(LocalPatchesEnabled ? "Delete local version?" : "Delete version?")</TitleContent>
+	<DialogContent>
+		<MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">
+			This permanently deletes the local archive for <strong>@Package?.Name @_versionToDelete</strong>.
+		</MudAlert>
+	</DialogContent>
+	<DialogActions>
+		<MudButton OnClick="() => _confirmDeleteVersion = false">Cancel</MudButton>
+		<MudButton Variant="Variant.Filled" Color="Color.Error" OnClick="ConfirmDeleteVersionAsync">
+			@(LocalPatchesEnabled ? "Delete local" : "Delete")
+		</MudButton>
+	</DialogActions>
+</MudDialog>
+
+<MudDialog @bind-Visible="_confirmSourceSwitch" Options="@VersionDialogOptions">
+	<TitleContent>Change version source?</TitleContent>
+	<DialogContent>
+		@if (_sourceToConfirm is { } source)
+		{
+			<MudText>Serve the @(source.UseUpstream is true ? "local" : "mirrored") copy of <strong>@Package?.Name @source.Version</strong>?</MudText>
+		}
+		<MudAlert Class="mt-3" Severity="Severity.Warning" Variant="Variant.Outlined">
+			The archive may change. Dart clients may still have the previous archive cached or locked.
+		</MudAlert>
+	</DialogContent>
+	<DialogActions>
+		<MudButton OnClick="() => _confirmSourceSwitch = false">Cancel</MudButton>
+		<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="ConfirmVersionSourceAsync">Change source</MudButton>
+	</DialogActions>
+</MudDialog>
+
+@code {
+	[Parameter, EditorRequired]
+	public PackageDto Package { get; set; } = null!;
+
+	[Parameter]
+	public bool CanManage { get; set; }
+
+	[Parameter]
+	public bool Editing { get; set; }
+
+	[Parameter]
+	public EventCallback<bool> OnEditing { get; set; }
+
+	[Parameter]
+	public EventCallback<string?> OnError { get; set; }
+
+	[Parameter]
+	public EventCallback<string?> OnInfo { get; set; }
+
+	[Parameter]
+	public EventCallback OnPackageChanged { get; set; }
+
+	[Parameter]
+	public bool ShowOnlyUnavailable { get; set; }
+
+	private List<PackageVersionDto>? PackageVersions => Package.Versions;
+
+	private bool IsMirrored => Package?.Mirrored ?? false;
+
+	private bool LocalPatchesEnabled => Package?.LocalPatchesEnabled is true;
+
+	private bool ShowVersionBadges => !IsMirrored || LocalPatchesEnabled;
+
+	private IReadOnlyList<PackageVersionSourceDto> SourceChoices { get; set; } = [];
+
+	private IEnumerable<PackageVersionSourceDto> UnavailableSourceChoices =>
+		SourceChoices.Where(s => s.UseUpstream is true && PackageVersions?.Any(v => v.Version == s.Version) is not true);
+
+	private PackageVersionSourceDto? FindSourceChoice(string? version) =>
+		SourceChoices.FirstOrDefault(s => s.Version == version && (s.UseUpstream is true || s.UpstreamSha256 is not null));
+
+	private static RenderFragment PublicationDate(DateTimeOffset? date) => @<text>
+		@if (date is { } timestamp && timestamp != default)
+		{
+			<abbr title="@timestamp.ToString()">@timestamp.Humanize()</abbr>
+		}
+		else
+		{
+			<text>Date unknown</text>
+		}
+	</text>;
+
+	private RenderFragment VersionSourceAction(PackageVersionSourceDto source) => @<MudButton
+		Size="Size.Small" Color="Color.Primary" Disabled="@Editing"
+		OnClick="() => RequestVersionSourceAsync(source)">
+		@(source.UseUpstream is true ? "Use local" : "Use mirrored")
+	</MudButton>;
+
+	private RenderFragment DeleteVersionAction(string? version) => @<MudButton
+		Size="Size.Small" Color="Color.Error" Disabled="@(Editing || version is null)"
+		OnClick="() => RequestDeleteVersion(version)">
+		@(LocalPatchesEnabled ? "Delete local" : "Delete")
+	</MudButton>;
+
+	private static readonly DialogOptions VersionDialogOptions = new()
+	{
+		BackdropClick = false,
+		CloseOnEscapeKey = true,
+		MaxWidth = MaxWidth.Small,
+	};
+	private bool _confirmSourceSwitch;
+	private PackageVersionSourceDto? _sourceToConfirm;
+
+	private Task RequestVersionSourceAsync(PackageVersionSourceDto source)
+	{
+		if (source.UpstreamSha256 is not null &&
+		    string.Equals(source.LocalSha256, source.UpstreamSha256, StringComparison.OrdinalIgnoreCase))
+			return SwitchVersionSourceAsync(source);
+
+		_sourceToConfirm = source;
+		_confirmSourceSwitch = true;
+		return Task.CompletedTask;
+	}
+
+	private async Task ConfirmVersionSourceAsync()
+	{
+		var source = _sourceToConfirm;
+		_sourceToConfirm = null;
+		_confirmSourceSwitch = false;
+		if (source is not null)
+			await SwitchVersionSourceAsync(source);
+	}
+
+	private async Task SwitchVersionSourceAsync(PackageVersionSourceDto source)
+	{
+		if (Package?.Name is not { } packageName || source.Version is not { } version)
+			return;
+
+		var useUpstream = source.UseUpstream is not true;
+		var upstreamHash = source.UpstreamSha256;
+		if (useUpstream && upstreamHash is null)
+			return;
+
+
+		await OnEditing.InvokeAsync(true);
+		try
+		{
+			await Sources.SetAsync(packageName, version, useUpstream, upstreamHash);
+			await OnPackageChanged.InvokeAsync();
+		}
+		catch (PubNetSdkException)
+		{
+			await OnError.InvokeAsync("Could not switch the version source. Reload the page to check its current state.");
+		}
+		finally
+		{
+			await OnEditing.InvokeAsync(false);
+		}
+	}
+
+	private string PubspecVersionText(string version)
+	{
+		return Package?.Name is null
+			? string.Empty
+			: TextGen.PubspecVersionText(Package.Name, version, IsMirrored);
+	}
+
+	private PackageDto? _sourcesForPackage;
+
+	protected override async Task OnParametersSetAsync()
+	{
+		if (!CanManage || !LocalPatchesEnabled || Package.Name is not { } packageName ||
+		    ReferenceEquals(_sourcesForPackage, Package))
+			return;
+
+		_sourcesForPackage = Package;
+		try
+		{
+			SourceChoices = await Sources.GetAsync(packageName);
+		}
+		catch (PubNetSdkException)
+		{
+			await OnError.InvokeAsync("Version sources could not be loaded.");
+		}
+	}
+
+	private bool _confirmDeleteVersion;
+	private string? _versionToDelete;
+
+	private void RequestDeleteVersion(string? version)
+	{
+		if (version is null)
+			return;
+
+		_versionToDelete = version;
+		_confirmDeleteVersion = true;
+	}
+
+	private async Task ConfirmDeleteVersionAsync()
+	{
+		var version = _versionToDelete;
+		_versionToDelete = null;
+		_confirmDeleteVersion = false;
+		if (Package?.Name is not { } packageName || version is null)
+			return;
+
+		await OnInfo.InvokeAsync(null);
+		await OnError.InvokeAsync(null);
+		await OnEditing.InvokeAsync(true);
+
+		try
+		{
+			await PackagesService.DeletePackageVersionAsync(packageName, version);
+
+			await OnPackageChanged.InvokeAsync();
+			await OnInfo.InvokeAsync($"Local version {version} has been deleted.");
+		}
+		catch (Exception e)
+		{
+			await OnError.InvokeAsync(e.Message);
+		}
+		finally
+		{
+			await OnEditing.InvokeAsync(false);
+		}
+	}
+
+	private async Task OnRetractVersionClicked(string version)
+	{
+		if (Package is null) return;
+
+		var confirmed = await Alert.Confirm($"Are you sure you want to retract {Package.Name}: {version}? This cannot be undone.");
+		if (!confirmed)
+			return;
+
+		await OnInfo.InvokeAsync(null);
+		await OnError.InvokeAsync(null);
+		await OnEditing.InvokeAsync(true);
+
+		try
+		{
+			await PackagesService.RetractPackageVersionAsync(Package.Name, version);
+
+			await OnInfo.InvokeAsync($"Package version {version} has been marked as retracted.");
+
+			await OnPackageChanged.InvokeAsync();
+		}
+		catch (Exception e)
+		{
+			await OnError.InvokeAsync(e.Message);
+		}
+		finally
+		{
+			await OnEditing.InvokeAsync(false);
+		}
+	}
+}
