@@ -12,22 +12,7 @@
 	<MudAlert Severity="Severity.Info">
 		@(PackageVersions is { Count: > 0 } ? "No version is available to display." : "This package has no published versions.")
 	</MudAlert>
-	@if (ShowPackageAdminTools)
-	{
-		<PackageAdminToolbar Package="@Package"
-		                     Editing="@Editing"
-		                     OnDeleteClicked="OnDeleteClicked"
-		                     OnDiscontinueClicked="OnDiscontinueClicked"/>
-	}
-	@if (Package?.Name is { } sourcePackage && (ShowPackageAdminTools || IsMirrored))
-	{
-		<MudCard>
-			<MudCardContent>
-				<PackageVersionSources @key="sourcePackage" PackageName="@sourcePackage" IsMirrored="@IsMirrored"
-				                       Enabled="@(Package.LocalPatchesEnabled is true)" OnChanged="OnPackageChanged"/>
-			</MudCardContent>
-		</MudCard>
-	}
+	@AdminToolsCard
 }
 else
 {
@@ -127,55 +112,45 @@ else
 			</MudStack>
 		</MudItem>
 		<MudItem xs="12" md="4">
-			<MudCard>
-				<MudCardContent>
-					<MudStack Spacing="2">
-						<MudText Typo="Typo.h6" HtmlTag="h2">Description</MudText>
-						<MudText>@Version.Pubspec.Description</MudText>
-						<MudText Typo="Typo.h6" HtmlTag="h2">Dependencies</MudText>
-						@if (Version.Pubspec.Dependencies is null or { AdditionalData.Count: 0 })
-						{
-							<MudText><em>No dependencies.</em></MudText>
-						}
-						else
-						{
-							<ul>
-								@foreach (var dependency in Version.Pubspec.Dependencies.AdditionalData.Keys)
-								{
-									<li><NavLink href="@TextGenerator.HrefToDependency(dependency)">@dependency</NavLink></li>
-								}
-							</ul>
-						}
-						<MudText Typo="Typo.h6" HtmlTag="h2">Dev Dependencies</MudText>
-						@if (Version.Pubspec.DevDependencies is null or { AdditionalData.Count: 0 })
-						{
-							<MudText><em>No dev dependencies.</em></MudText>
-						}
-						else
-						{
-							<ul>
-								@foreach (var dependency in Version.Pubspec.DevDependencies.AdditionalData.Keys)
-								{
-									<li><NavLink href="@TextGenerator.HrefToDependency(dependency)">@dependency</NavLink></li>
-								}
-							</ul>
-						}
-						@if (ShowPackageAdminTools)
-						{
-							<MudText Typo="Typo.h6" HtmlTag="h2">Package Admin Tools</MudText>
-							<PackageAdminToolbar Package="@Package"
-							                     Editing="@Editing"
-							                     OnDeleteClicked="OnDeleteClicked"
-							                     OnDiscontinueClicked="OnDiscontinueClicked"/>
-						}
-						@if (Package?.Name is { } sourcePackage && (ShowPackageAdminTools || IsMirrored))
-						{
-							<PackageVersionSources @key="sourcePackage" PackageName="@sourcePackage" IsMirrored="@IsMirrored"
-							                       Enabled="@(Package.LocalPatchesEnabled is true)" OnChanged="OnPackageChanged"/>
-						}
-					</MudStack>
-				</MudCardContent>
-			</MudCard>
+			<MudStack Spacing="3">
+				@AdminToolsCard
+				<MudCard>
+					<MudCardContent>
+						<MudStack Spacing="2">
+							<MudText Typo="Typo.h6" HtmlTag="h2">Description</MudText>
+							<MudText>@Version.Pubspec.Description</MudText>
+							<MudText Typo="Typo.h6" HtmlTag="h2">Dependencies</MudText>
+							@if (Version.Pubspec.Dependencies is null or { AdditionalData.Count: 0 })
+							{
+								<MudText><em>No dependencies.</em></MudText>
+							}
+							else
+							{
+								<ul>
+									@foreach (var dependency in Version.Pubspec.Dependencies.AdditionalData.Keys)
+									{
+										<li><NavLink href="@TextGenerator.HrefToDependency(dependency)">@dependency</NavLink></li>
+									}
+								</ul>
+							}
+							<MudText Typo="Typo.h6" HtmlTag="h2">Dev Dependencies</MudText>
+							@if (Version.Pubspec.DevDependencies is null or { AdditionalData.Count: 0 })
+							{
+								<MudText><em>No dev dependencies.</em></MudText>
+							}
+							else
+							{
+								<ul>
+									@foreach (var dependency in Version.Pubspec.DevDependencies.AdditionalData.Keys)
+									{
+										<li><NavLink href="@TextGenerator.HrefToDependency(dependency)">@dependency</NavLink></li>
+									}
+								</ul>
+							}
+						</MudStack>
+					</MudCardContent>
+				</MudCard>
+			</MudStack>
 		</MudItem>
 	</MudGrid>
 }
@@ -202,6 +177,28 @@ else
 
 	[Parameter]
 	public EventCallback OnPackageChanged { get; set; }
+
+	private RenderFragment AdminToolsCard => @<text>
+		@if (Package?.Name is { } sourcePackage && (ShowPackageAdminTools || IsMirrored))
+		{
+			<MudCard>
+				<MudCardContent>
+					<MudStack Spacing="2">
+						<MudText Typo="Typo.h6" HtmlTag="h2">Package Admin Tools</MudText>
+						@if (ShowPackageAdminTools)
+						{
+							<PackageAdminToolbar Package="@Package"
+							                     Editing="@Editing"
+							                     OnDeleteClicked="OnDeleteClicked"
+							                     OnDiscontinueClicked="OnDiscontinueClicked"/>
+						}
+						<PackageVersionSources @key="sourcePackage" PackageName="@sourcePackage" IsMirrored="@IsMirrored"
+						                       Enabled="@(Package.LocalPatchesEnabled is true)" OnChanged="OnPackageChanged"/>
+					</MudStack>
+				</MudCardContent>
+			</MudCard>
+		}
+	</text>;
 
 	private bool IsMirrored => Package?.Mirrored ?? false;
 

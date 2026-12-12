@@ -6,7 +6,6 @@
 	@if (!Enabled)
 	{
 		<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="EnableAsync" Disabled="@_busy">Enable local patches</MudButton>
-		<MudText Typo="Typo.body2">Allows local versions alongside upstream versions. Doesn't publish anything.</MudText>
 	}
 	else if (IsMirrored)
 	{
