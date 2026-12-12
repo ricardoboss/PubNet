@@ -1,0 +1,16 @@
+@using MudBlazor
+
+<ConfirmationDialog Message="This cannot be undone. You can optionally suggest a replacement package." ConfirmText="Discontinue package"
+                    ConfirmColor="Color.Error" OnConfirm="Submit">
+	<MudTextField @bind-Value="_replacement" Label="Replacement package (optional)"
+	              Immediate="true" Class="mt-3" Variant="Variant.Outlined" autocomplete="off"/>
+</ConfirmationDialog>
+
+@code {
+	[CascadingParameter]
+	private IMudDialogInstance Dialog { get; set; } = null!;
+
+	private string _replacement = "";
+
+	private void Submit() => Dialog.Close(DialogResult.Ok(_replacement));
+}

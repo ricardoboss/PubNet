@@ -53,10 +53,8 @@
 	{
 		if (Package?.Name is not { } packageName) return;
 
-		var replacement = await ConfirmationDialog.AskForTextAsync(Dialogs, $"Discontinue {packageName}?",
-			"This cannot be undone. You can optionally suggest a replacement package.",
-			"Discontinue package", "Replacement package (optional)", destructive: true);
-		if (replacement is null)
+		var dialog = await Dialogs.ShowAsync<DiscontinuePackageDialog>($"Discontinue {packageName}?", ConfirmationDialog.Options);
+		if (await dialog.Result is not { Canceled: false, Data: string replacement })
 			return;
 
 		await OnInfo.InvokeAsync(null);

@@ -1,4 +1,4 @@
-﻿@page "/author/{Username}"
+@page "/author/{Username}"
 @page "/authors/{Username}"
 @using MudBlazor
 @inject IAuthenticationService Auth
@@ -185,17 +185,15 @@
 		AuthorSuccess = null;
 		AuthorError = null;
 
-		var confirmation = await ConfirmationDialog.AskForTextAsync(Dialogs, "Delete your account?",
-			"Your packages will remain but will no longer be linked to your username.",
-			"Delete account", "Password", InputType.Password, destructive: true);
-		if (string.IsNullOrWhiteSpace(confirmation))
+		var dialog = await Dialogs.ShowAsync<DeleteAuthorDialog>("Delete your account?", ConfirmationDialog.Options);
+		if (await dialog.Result is not { Canceled: false, Data: string password } || string.IsNullOrWhiteSpace(password))
 			return;
 
 		try
 		{
 			await AuthorService.DeleteAuthorAsync(Username, new()
 			{
-				Password = confirmation,
+				Password = password,
 			});
 
 			AuthorSuccess = "Success";

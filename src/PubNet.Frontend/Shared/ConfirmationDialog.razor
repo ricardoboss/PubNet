@@ -2,17 +2,15 @@
 
 <MudDialog>
 	<DialogContent>
-		<MudText>@Message</MudText>
-		@if (InputLabel is not null)
+		@if (Message is not null)
 		{
-			<MudTextField @bind-Value="_input" Label="@InputLabel" InputType="@InputKind"
-			              Immediate="true" Class="mt-3" Variant="Variant.Outlined"
-			              autocomplete="@(InputKind == InputType.Password ? "current-password" : "off")"/>
+			<MudText>@Message</MudText>
 		}
+		@ChildContent
 	</DialogContent>
 	<DialogActions>
 		<MudButton OnClick="Cancel">Cancel</MudButton>
-		<MudButton Variant="Variant.Filled" Color="@(Destructive ? Color.Error : Color.Primary)" OnClick="Confirm">@ConfirmText</MudButton>
+		<MudButton Variant="Variant.Filled" Color="ConfirmColor" OnClick="ConfirmAsync">@ConfirmText</MudButton>
 	</DialogActions>
 </MudDialog>
 
@@ -20,24 +18,22 @@
 	[CascadingParameter]
 	private IMudDialogInstance Dialog { get; set; } = null!;
 
-	[Parameter, EditorRequired]
-	public string Message { get; set; } = null!;
+	[Parameter]
+	public string? Message { get; set; }
+
+	[Parameter]
+	public RenderFragment? ChildContent { get; set; }
 
 	[Parameter, EditorRequired]
 	public string ConfirmText { get; set; } = null!;
 
 	[Parameter]
-	public bool Destructive { get; set; }
+	public Color ConfirmColor { get; set; } = Color.Primary;
 
 	[Parameter]
-	public string? InputLabel { get; set; }
+	public EventCallback OnConfirm { get; set; }
 
-	[Parameter]
-	public InputType InputKind { get; set; } = InputType.Text;
-
-	private string _input = "";
-
-	private static readonly DialogOptions Options = new()
+	public static DialogOptions Options { get; } = new()
 	{
 		BackdropClick = false,
 		CloseOnEscapeKey = true,
@@ -46,30 +42,27 @@
 	};
 
 	public static async Task<bool> AskAsync(IDialogService dialogs, string title, string message, string confirmText,
-		bool destructive = false) =>
-		await ShowAsync(dialogs, title, message, confirmText, destructive) is { Canceled: false, Data: true };
-
-	public static async Task<string?> AskForTextAsync(IDialogService dialogs, string title, string message,
-		string confirmText, string inputLabel, InputType inputKind = InputType.Text, bool destructive = false) =>
-		await ShowAsync(dialogs, title, message, confirmText, destructive, inputLabel, inputKind)
-			is { Canceled: false, Data: string text } ? text : null;
-
-	private static async Task<DialogResult?> ShowAsync(IDialogService dialogs, string title, string message,
-		string confirmText, bool destructive, string? inputLabel = null, InputType inputKind = InputType.Text)
+		bool destructive = false)
 	{
 		var parameters = new DialogParameters<ConfirmationDialog>
 		{
 			{ dialog => dialog.Message, message },
 			{ dialog => dialog.ConfirmText, confirmText },
-			{ dialog => dialog.Destructive, destructive },
-			{ dialog => dialog.InputLabel, inputLabel },
-			{ dialog => dialog.InputKind, inputKind },
+			{ dialog => dialog.ConfirmColor, destructive ? Color.Error : Color.Primary },
 		};
 
 		var reference = await dialogs.ShowAsync<ConfirmationDialog>(title, parameters, Options);
-		return await reference.Result;
+		return await reference.Result is { Canceled: false };
 	}
 
 	private void Cancel() => Dialog.Cancel();
-	private void Confirm() => Dialog.Close(DialogResult.Ok<object>(InputLabel is null ? true : _input));
+
+	private Task ConfirmAsync()
+	{
+		if (OnConfirm.HasDelegate)
+			return OnConfirm.InvokeAsync();
+
+		Dialog.Close(DialogResult.Ok(true));
+		return Task.CompletedTask;
+	}
 }
