@@ -94,6 +94,23 @@ else
 	</MudGrid>
 }
 
+<MudDialog @bind-Visible="_confirmSourceSwitch" Options="@SourceDialogOptions">
+	<TitleContent>Change version source?</TitleContent>
+	<DialogContent>
+		@if (_sourceToConfirm is { } source)
+		{
+			<MudText>Serve the @(source.UseUpstream is true ? "local" : "mirrored") copy of <strong>@Package?.Name @source.Version</strong>?</MudText>
+		}
+		<MudAlert Class="mt-3" Severity="Severity.Warning" Variant="Variant.Outlined">
+			The archive may change. Dart clients may still have the previous archive cached or locked.
+		</MudAlert>
+	</DialogContent>
+	<DialogActions>
+		<MudButton OnClick="() => _confirmSourceSwitch = false">Cancel</MudButton>
+		<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="ConfirmVersionSourceAsync">Change source</MudButton>
+	</DialogActions>
+</MudDialog>
+
 @code {
 
 	[Parameter]
@@ -274,9 +291,38 @@ else
 
 	private RenderFragment VersionSourceAction(PackageVersionSourceDto source) => @<MudButton
 		Size="Size.Small" Color="Color.Primary" Disabled="@Editing"
-		OnClick="() => SwitchVersionSourceAsync(source)">
+		OnClick="() => RequestVersionSourceAsync(source)">
 		@(source.UseUpstream is true ? "Use local" : "Use mirrored")
 	</MudButton>;
+
+	private static readonly DialogOptions SourceDialogOptions = new()
+	{
+		BackdropClick = false,
+		CloseOnEscapeKey = true,
+		MaxWidth = MaxWidth.Small,
+	};
+	private bool _confirmSourceSwitch;
+	private PackageVersionSourceDto? _sourceToConfirm;
+
+	private Task RequestVersionSourceAsync(PackageVersionSourceDto source)
+	{
+		if (source.UpstreamSha256 is not null &&
+		    string.Equals(source.LocalSha256, source.UpstreamSha256, StringComparison.OrdinalIgnoreCase))
+			return SwitchVersionSourceAsync(source);
+
+		_sourceToConfirm = source;
+		_confirmSourceSwitch = true;
+		return Task.CompletedTask;
+	}
+
+	private async Task ConfirmVersionSourceAsync()
+	{
+		var source = _sourceToConfirm;
+		_sourceToConfirm = null;
+		_confirmSourceSwitch = false;
+		if (source is not null)
+			await SwitchVersionSourceAsync(source);
+	}
 
 	private async Task SwitchVersionSourceAsync(PackageVersionSourceDto source)
 	{
@@ -288,9 +334,6 @@ else
 		if (useUpstream && upstreamHash is null)
 			return;
 
-		if ((upstreamHash is null || !string.Equals(source.LocalSha256, upstreamHash, StringComparison.OrdinalIgnoreCase)) &&
-			!await Alert.Confirm($"Switch {version} to the {(useUpstream ? "mirrored" : "local")} copy? The archive may change. Dart clients may still have the previous archive cached or locked."))
-			return;
 
 		await OnEditing.InvokeAsync(true);
 		try

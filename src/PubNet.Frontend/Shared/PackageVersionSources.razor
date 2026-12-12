@@ -1,12 +1,11 @@
 @using MudBlazor
 @inject IPackageVersionSourcesService Sources
-@inject AlertService Alert
 @inject NavigationManager Nav
 
 <div class="d-flex flex-wrap align-center gap-1">
 	@if (!Enabled)
 	{
-		<MudButton Variant="Variant.Filled" Size="Size.Small" Color="Color.Primary" OnClick="EnableAsync" Disabled="@_busy">Enable local patches</MudButton>
+		<MudButton Variant="Variant.Filled" Size="Size.Small" Color="Color.Primary" OnClick="RequestEnableAsync" Disabled="@_busy">Enable local patches</MudButton>
 	}
 	else
 	{
@@ -18,7 +17,18 @@
 	<MudAlert Severity="Severity.Error">@_error</MudAlert>
 }
 
-<MudDialog @bind-Visible="_confirmDisable" Options="@DisableDialogOptions">
+<MudDialog @bind-Visible="_confirmEnable" Options="@PatchDialogOptions">
+	<TitleContent>Enable local patches?</TitleContent>
+	<DialogContent>
+		<MudText>PubNet will look up <strong>@PackageName</strong> in the configured mirror and link it if found.</MudText>
+	</DialogContent>
+	<DialogActions>
+		<MudButton OnClick="() => _confirmEnable = false">Cancel</MudButton>
+		<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="EnableAsync">Enable local patches</MudButton>
+	</DialogActions>
+</MudDialog>
+
+<MudDialog @bind-Visible="_confirmDisable" Options="@PatchDialogOptions">
 	<TitleContent>Disable local patches?</TitleContent>
 	<DialogContent>
 		<MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">
@@ -47,19 +57,27 @@
 
 	private string? _error;
 	private bool _busy;
+	private bool _confirmEnable;
 	private bool _confirmDisable;
-	private static readonly DialogOptions DisableDialogOptions = new()
+	private static readonly DialogOptions PatchDialogOptions = new()
 	{
 		BackdropClick = false,
 		CloseOnEscapeKey = true,
 		MaxWidth = MaxWidth.Small,
 	};
 
+	private Task RequestEnableAsync()
+	{
+		if (IsMirrored)
+			return EnableAsync();
+
+		_confirmEnable = true;
+		return Task.CompletedTask;
+	}
+
 	private async Task EnableAsync()
 	{
-		if (!IsMirrored && !await Alert.Confirm($"Look up {PackageName} at the configured upstream and link it if found?"))
-			return;
-
+		_confirmEnable = false;
 		_busy = true;
 		_error = null;
 		try
