@@ -52,7 +52,7 @@ public class DocumentationGeneratorTask : BaseWorkerTask
 		{
 			_logger.LogTrace("Getting dependencies for documentation");
 
-			var exitCode = await _dart.InvokeDart("pub get", workingDir, cancellationToken);
+			var exitCode = await _dart.InvokeDart(["pub", "get"], workingDir, cancellationToken);
 			if (exitCode != 0)
 			{
 				_logger.LogError("Failed to get dependencies for documentation (exit code {ExitCode})", exitCode);
