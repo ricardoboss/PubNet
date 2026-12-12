@@ -10,7 +10,7 @@
 	}
 	else
 	{
-		<MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="DisableAsync" Disabled="@_busy">Disable local patches</MudButton>
+		<MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="() => _confirmDisable = true" Disabled="@_busy">Disable local patches</MudButton>
 		@if (!IsMirrored)
 		{
 			<MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="ToggleAsync" Disabled="@_busy">@(_open ? "Hide version sources" : "Manage version sources")</MudButton>
@@ -54,6 +54,20 @@
 	}
 </MudStack>
 
+<MudDialog @bind-Visible="_confirmDisable" Options="@DisableDialogOptions">
+	<TitleContent>Disable local patches?</TitleContent>
+	<DialogContent>
+		<MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">
+			This permanently deletes all locally hosted versions of <strong>@PackageName</strong>.
+			PubNet will only serve upstream versions of this package.
+		</MudAlert>
+	</DialogContent>
+	<DialogActions>
+		<MudButton OnClick="() => _confirmDisable = false">Cancel</MudButton>
+		<MudButton Variant="Variant.Filled" Color="Color.Error" OnClick="DisableAsync">Disable and delete</MudButton>
+	</DialogActions>
+</MudDialog>
+
 @code {
 	[Parameter, EditorRequired]
 	public string PackageName { get; set; } = null!;
@@ -71,6 +85,13 @@
 	private string? _error;
 	private bool _open;
 	private bool _busy;
+	private bool _confirmDisable;
+	private static readonly DialogOptions DisableDialogOptions = new()
+	{
+		BackdropClick = false,
+		CloseOnEscapeKey = true,
+		MaxWidth = MaxWidth.Small,
+	};
 
 	private static string SourceLabel(PackageVersionSourceDto entry)
 	{
@@ -102,9 +123,7 @@
 
 	private async Task DisableAsync()
 	{
-		if (!await Alert.Confirm($"Disable local patches for {PackageName}? This permanently deletes all locally hosted versions of this package and reverts it to upstream only."))
-			return;
-
+		_confirmDisable = false;
 		_busy = true;
 		_error = null;
 		try
