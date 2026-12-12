@@ -11,6 +11,11 @@
 		</a>
 	}
 
+	@if (PackageDto?.LocalPatchesEnabled is true && !HideNonVersionSpecificBadges)
+	{
+		<MudChip T="string" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Secondary">Local + upstream</MudChip>
+	}
+
 	@if (AnalysisDto?.DocumentationHref is not null)
 	{
 		<NavLink href="@(DocumentationUrl(AnalysisDto.DocumentationHref))">
