@@ -166,6 +166,38 @@ public class PackageVersionSourceTests
 		Assert.That(package?.Versions?.Single(v => v.Version == "1.0.0").ArchiveSha256, Is.EqualTo(UpstreamHash));
 	}
 
+	[Test]
+	public async Task LocalDocsFollowTheSelectedVersionSourceAndReturnOnRollback()
+	{
+		using var env = new TestEnvironment();
+		var owner = await env.AddAuthorAsync("owner", Role.Default);
+		var context = new ApplicationRequestContext { Author = owner };
+		await AddPackage(env, owner);
+
+		var file = new Mock<IFileEntry>();
+		file.SetupGet(f => f.Name).Returns("index.html");
+		file.Setup(f => f.OpenRead()).Returns(() => new MemoryStream([1]));
+		var docs = new Mock<IFileContainer>();
+		docs.Setup(d => d.GetEntries()).Returns([file.Object]);
+		var storage = new Mock<IPackageStorageProvider>(MockBehavior.Strict);
+		storage.Setup(s => s.GetDocsAsync("contoso", "1.0.0", It.IsAny<CancellationToken>())).ReturnsAsync(docs.Object);
+		var controller = Controller(env, new FixtureUpstream(), storage.Object);
+
+		Assert.That(await controller.EnableLocalPatches("contoso", context), Is.TypeOf<NoContentResult>());
+		Assert.That(await controller.GetVersionDocsFile("contoso", "1.0.0", "index.html"), Is.TypeOf<FileStreamResult>());
+
+		Assert.That(await controller.SetVersionSource("contoso", "1.0.0", new(true, UpstreamHash), context),
+			Is.TypeOf<NoContentResult>());
+		Assert.That(await controller.GetVersionDocsFile("contoso", "1.0.0", "index.html"), Is.TypeOf<NotFoundResult>());
+		Assert.That(await controller.GetVersionDocsFile("contoso", "1.1.0", "index.html"), Is.TypeOf<NotFoundResult>());
+		storage.Verify(s => s.GetDocsAsync("contoso", "1.0.0", It.IsAny<CancellationToken>()), Times.Once);
+
+		Assert.That(await controller.SetVersionSource("contoso", "1.0.0", new(false, null), context),
+			Is.TypeOf<NoContentResult>());
+		Assert.That(await controller.GetVersionDocsFile("contoso", "1.0.0", "index.html"), Is.TypeOf<FileStreamResult>());
+		storage.Verify(s => s.GetDocsAsync("contoso", "1.0.0", It.IsAny<CancellationToken>()), Times.Exactly(2));
+	}
+
 	private static PackagesController Controller(TestEnvironment env, FixtureUpstream fixture,
 		IPackageStorageProvider? storage = null)
 	{

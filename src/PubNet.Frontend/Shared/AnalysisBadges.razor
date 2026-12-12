@@ -80,9 +80,8 @@
 
 	private PackageVersionAnalysisDto? AnalysisDto { get; set; }
 
-	private string? PackageName => PackageDto?.Name ?? PackageVersionDto?.Pubspec?.Name;
 
-	private bool Mirrored => PackageDto?.Mirrored ?? false;
+	private bool Mirrored => PackageVersionDto?.Mirrored ?? PackageDto?.Mirrored ?? false;
 
 	private bool IsDiscontinued => PackageDto?.IsDiscontinued ?? false;
 
@@ -101,7 +100,7 @@
 
 		if (PackageVersionDto is null) return;
 
-		if (!(PackageDto?.Mirrored ?? false))
+		if (!Mirrored)
 		{
 			try
 			{

@@ -615,10 +615,15 @@ public class PackagesController(
 	[Produces("text/html", "text/css", "application/javascript", "application/json", "application/octet-stream")]
 	[ProducesResponseType(StatusCodes.Status200OK)]
 	[ProducesResponseType(StatusCodes.Status404NotFound, Type = typeof(object))]
-	[ResponseCache(Duration = 60 * 10, Location = ResponseCacheLocation.Any)]
+	[ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
 	public async Task<IActionResult> GetVersionDocsFile(string name, string version, string path,
 		CancellationToken cancellationToken = default)
 	{
+		var servesLocalVersion = await db.PackageVersions.AnyAsync(
+			v => v.PackageName == name && v.Version == version && v.UseUpstream != true, cancellationToken);
+		if (!servesLocalVersion)
+			return NotFound();
+
 		var docsContainer = await storageProvider.GetDocsAsync(name, version, cancellationToken);
 
 		var requestedEntry = docsContainer.GetRelativeEntry(path);

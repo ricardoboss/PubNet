@@ -24,15 +24,15 @@ else
 					<MudCardContent>
 						<MudTabs Rounded="true" KeepPanelsAlive="true" TabPanelsClass="pt-4 overflow-x-auto">
 							<MudTabPanel Text="README">
-								@if (Analysis?.ReadmeText is not null)
+								@if (!string.IsNullOrWhiteSpace(Analysis?.ReadmeText))
 								{
 									<Markdown Content="@Analysis.ReadmeText" BaseUrl="@Version.Pubspec?.Repository"/>
 								}
-								else if (Analysis?.ReadmeFound is false)
+								else if (IsVersionMirrored || Analysis?.ReadmeFound is not null)
 								{
-									<MudText><em>No README.md found.</em></MudText>
+									<MudText><em>No README available.</em></MudText>
 								}
-								else if (!IsMirrored)
+								else
 								{
 									<MudText><em>README analysis pending</em></MudText>
 								}
@@ -77,15 +77,18 @@ else
 													@if (ShowPackageAdminTools)
 													{
 														<td>
-															<MudStack Row="true" Spacing="1">
-																@if (version.Retracted == false)
-																{
-																	<MudButton Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Warning"
-																	           OnClick="() => OnRetractVersionClicked(version.Version)" Disabled="@Editing">Retract</MudButton>
-																}
-																<MudButton Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Error"
-																           OnClick="() => OnDeleteVersionClicked(version.Version)" Disabled="@Editing">Delete</MudButton>
-															</MudStack>
+															@if (version.Mirrored is not true)
+															{
+																<MudStack Row="true" Spacing="1">
+																	@if (version.Retracted == false)
+																	{
+																		<MudButton Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Warning"
+																		           OnClick="() => OnRetractVersionClicked(version.Version)" Disabled="@Editing">Retract</MudButton>
+																	}
+																	<MudButton Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Error"
+																	           OnClick="() => OnDeleteVersionClicked(version.Version)" Disabled="@Editing">Delete</MudButton>
+																</MudStack>
+															}
 														</td>
 													}
 												</tr>
@@ -202,6 +205,8 @@ else
 
 	private bool IsMirrored => Package?.Mirrored ?? false;
 
+	private bool IsVersionMirrored => Version?.Mirrored ?? IsMirrored;
+
 	private string PubspecVersionText(string version)
 	{
 		return Package?.Name is null
@@ -224,7 +229,7 @@ else
 
 		ShowPackageAdminTools = !IsMirrored && ((Package.Author?.UserName is { } username && await Auth.IsSelfAsync(username)) || await Auth.IsAdminAsync());
 
-		if (Version is null)
+		if (Version is null || IsVersionMirrored)
 			return;
 
 		try
