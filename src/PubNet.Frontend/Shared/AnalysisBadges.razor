@@ -13,7 +13,7 @@
 
 	@if (PackageDto?.LocalPatchesEnabled is true && !HideNonVersionSpecificBadges)
 	{
-		<MudChip T="string" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Secondary">Local + upstream</MudChip>
+		<MudChip T="string" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Info">Local + upstream</MudChip>
 	}
 
 	@if (AnalysisDto?.DocumentationHref is not null)
