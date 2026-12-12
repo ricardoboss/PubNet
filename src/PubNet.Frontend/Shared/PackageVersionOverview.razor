@@ -164,7 +164,7 @@ else
 								}
 								else
 								{
-									<abbr title="@version.Published.ToString()">@(version.Published.Humanize())</abbr>
+									@PublicationDate(version.Published)
 								}
 							</td>
 							@if (ShowVersionBadges)
@@ -261,8 +261,16 @@ else
 	private PackageVersionSourceDto? FindSourceChoice(string? version) =>
 		SourceChoices.FirstOrDefault(s => s.Version == version && (s.UseUpstream is true || s.UpstreamSha256 is not null));
 
-	private static string PublicationDate(DateTimeOffset? date) =>
-		date is { } timestamp && timestamp != default ? timestamp.ToString("yyyy-MM-dd") : "Date unknown";
+	private static RenderFragment PublicationDate(DateTimeOffset? date) => @<text>
+		@if (date is { } timestamp && timestamp != default)
+		{
+			<abbr title="@timestamp.ToString()">@timestamp.Humanize()</abbr>
+		}
+		else
+		{
+			<text>Date unknown</text>
+		}
+	</text>;
 
 	private RenderFragment VersionSourceAction(PackageVersionSourceDto source) => @<MudButton
 		Size="Size.Small" Color="Color.Primary" Disabled="@Editing"
