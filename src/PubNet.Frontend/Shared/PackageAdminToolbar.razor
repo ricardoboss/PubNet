@@ -1,13 +1,11 @@
-﻿@using MudBlazor
+@using MudBlazor
 
-<div class="d-flex flex-wrap align-center gap-1">
-	@if (!IsDiscontinued)
-	{
-		<MudButton Variant="MudBlazor.Variant.Outlined" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Warning" OnClick="OnDiscontinueClicked" Disabled="@Editing">Discontinue</MudButton>
-	}
+@if (!IsDiscontinued)
+{
+	<MudButton Variant="MudBlazor.Variant.Outlined" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Warning" OnClick="OnDiscontinueClicked" Disabled="@Editing">Discontinue</MudButton>
+}
 
-	<MudButton Variant="MudBlazor.Variant.Outlined" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Error" OnClick="OnDeleteClicked" Disabled="@Editing">Delete</MudButton>
-</div>
+<MudButton Variant="MudBlazor.Variant.Outlined" Size="MudBlazor.Size.Small" Color="MudBlazor.Color.Error" OnClick="OnDeleteClicked" Disabled="@Editing">Delete</MudButton>
 
 @code {
 	[Parameter]
