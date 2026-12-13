@@ -173,6 +173,8 @@ services:
 
 The API image listens on port `8080` by default; the frontend image still listens on `80`. When upgrading an existing deployment using Caddy, change the backend upstream from `backend:80` to `backend:8080`. Leave the frontend upstream unchanged.
 
+If you put a CDN in front of PubNet, let it honor the origin cache headers for the HTML shell, `/_framework/blazor.webassembly.js`, and `/_framework/dotnet.js`. Do not override these URLs with a fixed cache lifetime: old bootstrap files can reference assets removed by a deploy. If that happens, purge both bootstrap URLs and hard-refresh the browser.
+
 ```Caddyfile
 :80 {
     reverse_proxy /api/* backend:8080
