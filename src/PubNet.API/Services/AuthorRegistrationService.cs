@@ -14,10 +14,22 @@ public class AuthorRegistrationService(PubNetContext db, PasswordManager passwor
 	: IAuthorRegistrationService
 {
 	/// <inheritdoc />
-	public async Task<Author> RegisterAsync(RegisterRequestDto request, Role role,
+	public Task<Author> RegisterAsync(RegisterRequestDto request, Role role,
 		CancellationToken cancellationToken = default)
 	{
-		if (request.Username is null || request.Name is null || request.Password is null || request.Email is null)
+		if (request.Password is null)
+			throw AuthorRegistrationException.MissingValues;
+
+		return RegisterCoreAsync(request, role, request.Password, cancellationToken);
+	}
+
+	public Task<Author> RegisterWithoutPasswordAsync(RegisterRequestDto request, CancellationToken cancellationToken = default) =>
+		RegisterCoreAsync(request, Role.Default, password: null, cancellationToken);
+
+	private async Task<Author> RegisterCoreAsync(RegisterRequestDto request, Role role, string? password,
+		CancellationToken cancellationToken)
+	{
+		if (request.Username is null || request.Name is null || request.Email is null)
 			throw AuthorRegistrationException.MissingValues;
 
 		if (await db.Authors.AnyAsync(a => EF.Functions.ILike(a.UserName, request.Username), cancellationToken))
@@ -38,7 +50,8 @@ public class AuthorRegistrationService(PubNetContext db, PasswordManager passwor
 			Packages = [],
 		};
 
-		author.PasswordHash = await passwordManager.GenerateHashAsync(author, request.Password, cancellationToken);
+		if (password is not null)
+			author.PasswordHash = await passwordManager.GenerateHashAsync(author, password, cancellationToken);
 
 		db.Authors.Add(author);
 		await db.SaveChangesAsync(cancellationToken);

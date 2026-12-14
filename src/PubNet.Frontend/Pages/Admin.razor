@@ -1,6 +1,9 @@
 @page "/admin"
 @using MudBlazor
 @inject IAdminService AdminService
+@inject IAdminAuthorAccountsService Accounts
+@inject ClipboardService Clipboard
+@inject ISnackbar Snackbar
 @inject IAuthenticationService Auth
 @inject IDialogService Dialogs
 @inject NavigationManager Nav
@@ -40,6 +43,18 @@
 				</MudStack>
 			</MudTabPanel>
 			<MudTabPanel Text="Authors">
+				<MudButton Class="mt-3" Variant="Variant.Filled" Color="Color.Primary"
+				           OnClick="() => _createAuthor = true" Disabled="@_busy">Create account</MudButton>
+				<CreateAdminAuthorDialog @bind-Visible="_createAuthor" OnCreated="OnAuthorCreated"/>
+				@if (_passwordLink is not null)
+				{
+					<MudAlert Severity="Severity.Info" Class="mt-3">
+						The link could not be copied automatically. Copy it here and share it privately.
+						<MudTextField T="string" Value="@_passwordLink" Label="Password reset link" ReadOnly="true"/>
+						<MudButton OnClick="CopyPendingLinkAsync">Copy link</MudButton>
+						<MudButton OnClick="() => _passwordLink = null">Dismiss</MudButton>
+					</MudAlert>
+				}
 				<MudSimpleTable Striped="true" Dense="true" Class="mt-3">
 					<thead>
 						<tr><th>Username</th><th>Name</th><th>Registered</th><th>Role</th><th>Actions</th></tr>
@@ -57,6 +72,11 @@
 									           OnClick="@(() => SetRole(author, author.IsAdmin != true))">
 										@(author.IsAdmin == true ? "Demote" : "Promote to admin")
 									</MudButton>
+									@if (author.IsAdmin is not true && author.UserName is { } username)
+									{
+										<MudButton Size="Size.Small" Variant="Variant.Text" Disabled="@_busy"
+										           OnClick="() => CreateResetLinkAsync(username)">Copy password reset link</MudButton>
+									}
 								</td>
 							</tr>
 						}
@@ -74,6 +94,10 @@
 	private bool _isAdmin;
 
 	private bool _busy;
+
+	private bool _createAuthor;
+
+	private string? _passwordLink;
 
 	private IReadOnlyList<SettingDescriptorDto> _settings = [];
 
@@ -102,6 +126,67 @@
 		_authors = (await AdminService.GetAuthorsAsync())?.Authors ?? [];
 
 		_changes.Clear();
+	}
+
+	private async Task OnAuthorCreated(AdminAuthorPasswordLinkDto result)
+	{
+		_busy = true;
+		Error = null;
+		_passwordLink = result.Url;
+		try
+		{
+			await CopyPendingLinkAsync();
+			if (result.EmailSent is not true)
+				Snackbar.Add("Account created, but the setup email could not be sent.", Severity.Warning);
+
+			_authors = (await AdminService.GetAuthorsAsync())?.Authors ?? [];
+		}
+		catch (PubNetSdkException)
+		{
+			Error = "The account was created, but the author list could not be refreshed.";
+		}
+		finally
+		{
+			_busy = false;
+		}
+	}
+
+	private async Task CreateResetLinkAsync(string username)
+	{
+		_busy = true;
+		Error = null;
+		_passwordLink = null;
+		try
+		{
+			_passwordLink = (await Accounts.CreatePasswordResetLinkAsync(username)).Url;
+			await CopyPendingLinkAsync();
+		}
+		catch (PubNetSdkException e)
+		{
+			Error = e.Message;
+		}
+		finally
+		{
+			_busy = false;
+		}
+	}
+
+	private async Task CopyPendingLinkAsync()
+	{
+		if (_passwordLink is not { } link)
+			return;
+
+		try
+		{
+			await Clipboard.WriteText(link);
+			_passwordLink = null;
+			Snackbar.Add("Password reset link copied to the clipboard.", Severity.Success);
+		}
+		catch (Microsoft.JSInterop.JSException)
+		{
+			// A browser may refuse clipboard access outside of a direct click or on an insecure origin.
+			// Keep the link visible so it can still be selected and copied manually.
+		}
 	}
 
 	private async Task SaveSettings()

@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using PubNet.API.DTO.Authentication.Errors;
 using PubNet.API.Authorization;
 using PubNet.API.DTO.Admin;
 using PubNet.API.DTO.Authors;
@@ -77,6 +79,84 @@ public class AdminController(
 
 		return new(authors.Select(a => AuthorDto.FromAuthor(a, true, true)!));
 	}
+
+	[HttpPost("authors")]
+	[ProducesResponseType(StatusCodes.Status201Created, Type = typeof(AdminAuthorPasswordLinkDto))]
+	[ProducesResponseType(PubNetStatusCodes.Status400BadRequest, Type = typeof(MissingRegistrationDataErrorDto))]
+	[ProducesResponseType(PubNetStatusCodes.Status463UsernameAlreadyInUse, Type = typeof(UsernameAlreadyInUseErrorDto))]
+	[ProducesResponseType(PubNetStatusCodes.Status464EmailAlreadyInUse, Type = typeof(EmailAlreadyInUseErrorDto))]
+	[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+	[ProducesResponseType(StatusCodes.Status403Forbidden)]
+	public async Task<IActionResult> CreateAuthorAsync(CreateAdminAuthorRequestDto dto,
+		[FromServices] IAuthorRegistrationService registration,
+		[FromServices] IPasswordResetService passwordResets,
+		[FromServices] INotificationService notifications,
+		[FromServices] IOptions<FrontendOptions> frontendOptions,
+		CancellationToken cancellationToken = default)
+	{
+		Author author;
+		string token;
+		await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
+		{
+			try
+			{
+				author = await registration.RegisterWithoutPasswordAsync(new()
+				{
+					Username = dto.Username,
+					Name = dto.Name,
+					Email = dto.Email,
+					Website = dto.Website,
+				}, cancellationToken);
+			}
+			catch (AuthorRegistrationException e)
+			{
+				return RegistrationError(e);
+			}
+
+			token = await passwordResets.GenerateAdminIssuedTokenAsync(author, cancellationToken);
+			await transaction.CommitAsync(cancellationToken);
+		}
+
+		var emailSent = true;
+		try
+		{
+			await notifications.SendPasswordResetNotificationAsync(author, token, cancellationToken);
+		}
+		catch (Exception)
+		{
+			emailSent = false;
+			logger.LogWarning("Unable to send account setup email for author {AuthorId}", author.Id);
+		}
+
+		return CreatedAtAction("Get", "Authors", new { username = author.UserName },
+			PasswordLink(frontendOptions.Value, token, emailSent));
+	}
+
+	[HttpPost("authors/{username}/password-reset-link")]
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(AdminAuthorPasswordLinkDto))]
+	[ProducesResponseType(PubNetStatusCodes.Status404NotFound, Type = typeof(AuthorNotFoundErrorDto))]
+	[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+	[ProducesResponseType(PubNetStatusCodes.Status403Forbidden, Type = typeof(ForbiddenErrorDto))]
+	public async Task<IActionResult> CreateAuthorPasswordResetLinkAsync(string username,
+		[FromServices] IPasswordResetService passwordResets,
+		[FromServices] IOptions<FrontendOptions> frontendOptions,
+		CancellationToken cancellationToken = default)
+	{
+		var author = await db.Authors.FirstOrDefaultAsync(a => a.UserName == username, cancellationToken);
+		if (author is null)
+			return Error<AuthorNotFoundErrorDto>(PubNetStatusCodes.Status404NotFound, "Author not found: " + username);
+
+		if (author.Role == Role.Admin)
+			return Error<ForbiddenErrorDto>(PubNetStatusCodes.Status403Forbidden,
+				"Reset links cannot be generated for administrators.");
+
+		var token = await passwordResets.GenerateAdminIssuedTokenAsync(author, cancellationToken);
+		return Ok(PasswordLink(frontendOptions.Value, token, emailSent: false));
+	}
+
+	private static AdminAuthorPasswordLinkDto PasswordLink(FrontendOptions frontend, string token, bool emailSent) =>
+		new(new Uri(new Uri(frontend.BaseUrl), $"/reset-password?token={Uri.EscapeDataString(token)}").AbsoluteUri,
+			emailSent);
 
 	[HttpPost("authors/{username}/role")]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(AuthorDto))]

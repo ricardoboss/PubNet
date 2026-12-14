@@ -11,6 +11,9 @@ public interface IPasswordResetService
 	/// </summary>
 	Task<string> GenerateTokenAsync(Author author, CancellationToken cancellationToken = default);
 
+	/// <summary>Creates a link that can only be redeemed by a non-admin account.</summary>
+	Task<string> GenerateAdminIssuedTokenAsync(Author author, CancellationToken cancellationToken = default);
+
 	/// <summary>
 	/// Redeems a token created by <see cref="GenerateTokenAsync"/> and gives the author it belongs to the new
 	/// password. Consumes every outstanding token of that author, so a reset link only ever works once.

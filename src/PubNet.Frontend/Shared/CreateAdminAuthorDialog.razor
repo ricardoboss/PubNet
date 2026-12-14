@@ -1,0 +1,78 @@
+@using MudBlazor
+@using System.ComponentModel.DataAnnotations
+@inject IAdminAuthorAccountsService Accounts
+
+<MudDialog Visible="@Visible" VisibleChanged="@VisibleChanged" Options="@Options">
+	<TitleContent>Create account</TitleContent>
+	<DialogContent>
+		<MudForm @ref="_form">
+			<MudStack Spacing="2">
+				<MudTextField @bind-Value="_model.Username" Label="Username" Required="true" Immediate="true"/>
+				<MudTextField @bind-Value="_model.Email" Label="Email" Required="true" Immediate="true"
+				              InputType="InputType.Email" Validation="@(new EmailAddressAttribute())"/>
+				<MudTextField @bind-Value="_model.Name" Label="Name" Required="true" Immediate="true"/>
+				<MudTextField @bind-Value="_model.Website" Label="Website" Required="true" Immediate="true"
+				              InputType="InputType.Url" Validation="@(new UrlAttribute())"/>
+				@if (_error is not null)
+				{
+					<MudAlert Severity="Severity.Error">@_error</MudAlert>
+				}
+			</MudStack>
+		</MudForm>
+	</DialogContent>
+	<DialogActions>
+		<MudButton OnClick="CloseAsync" Disabled="@_busy">Cancel</MudButton>
+		<MudButton OnClick="CreateAsync" Disabled="@_busy" Variant="Variant.Filled" Color="Color.Primary">Create account</MudButton>
+	</DialogActions>
+</MudDialog>
+
+@code {
+	[Parameter]
+	public bool Visible { get; set; }
+
+	[Parameter]
+	public EventCallback<bool> VisibleChanged { get; set; }
+
+	[Parameter]
+	public EventCallback<AdminAuthorPasswordLinkDto> OnCreated { get; set; }
+
+	private static readonly DialogOptions Options = new() { BackdropClick = false, MaxWidth = MaxWidth.Small };
+	private MudForm? _form;
+	private CreateAdminAuthorRequestDto _model = new();
+	private string? _error;
+	private bool _busy;
+
+	private async Task CloseAsync()
+	{
+		_model = new();
+		_error = null;
+		await VisibleChanged.InvokeAsync(false);
+	}
+
+	private async Task CreateAsync()
+	{
+		if (_busy || _form is null)
+			return;
+
+		_busy = true;
+		_error = null;
+		try
+		{
+			await _form.Validate();
+			if (!_form.IsValid)
+				return;
+
+			var result = await Accounts.CreateAsync(_model);
+			await CloseAsync();
+			await OnCreated.InvokeAsync(result);
+		}
+		catch (PubNetSdkException e)
+		{
+			_error = e.Message;
+		}
+		finally
+		{
+			_busy = false;
+		}
+	}
+}

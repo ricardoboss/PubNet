@@ -2,6 +2,7 @@
 #pragma warning disable CS0618
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
+using PubNet.SDK.Generated.Admin.Authors.Item.PasswordResetLink;
 using PubNet.SDK.Generated.Admin.Authors.Item.Role;
 using System.Collections.Generic;
 using System.IO;
@@ -15,6 +16,11 @@ namespace PubNet.SDK.Generated.Admin.Authors.Item
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class WithUsernameItemRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The passwordResetLink property</summary>
+        public global::PubNet.SDK.Generated.Admin.Authors.Item.PasswordResetLink.PasswordResetLinkRequestBuilder PasswordResetLink
+        {
+            get => new global::PubNet.SDK.Generated.Admin.Authors.Item.PasswordResetLink.PasswordResetLinkRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The role property</summary>
         public global::PubNet.SDK.Generated.Admin.Authors.Item.Role.RoleRequestBuilder Role
         {
