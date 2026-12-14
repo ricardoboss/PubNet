@@ -149,6 +149,9 @@ public class PackageVersionSourceTests
 		var other = await env.AddAuthorAsync("other", Role.Default);
 		var ownerContext = new ApplicationRequestContext { Author = owner };
 		var localVersion = await AddPackage(env, owner);
+		localVersion.Analysis = new() { Formatted = true, ReadmeFound = true, ReadmeText = "Local patch." };
+		await env.Db.SaveChangesAsync();
+		Assert.That(env.Db.PackageVersionAnalyses, Has.Exactly(1).Items);
 		var storage = new Mock<IPackageStorageProvider>(MockBehavior.Strict);
 		storage.Setup(s => s.DeletePackageAsync("contoso", It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 		var controller = Controller(env, new FixtureUpstream(), storage.Object);
@@ -168,6 +171,7 @@ public class PackageVersionSourceTests
 		Assert.That(env.Db.LocalPatchPackages, Is.Empty);
 		Assert.That(env.Db.Packages, Is.Empty);
 		Assert.That(env.Db.PackageVersions, Is.Empty);
+		Assert.That(env.Db.PackageVersionAnalyses, Is.Empty);
 		storage.Verify(s => s.DeletePackageAsync("contoso", It.IsAny<CancellationToken>()), Times.Once);
 
 		var package = (await controller.GetByName("contoso") as OkObjectResult)?.Value as PackageDto;
