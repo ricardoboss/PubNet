@@ -17,7 +17,7 @@
 		<PackageVersionsTable Package="@Package" CanManage="@ShowPackageAdminTools"
 			Editing="@Editing" OnEditing="@OnEditing"
 			OnError="@OnError" OnInfo="@OnInfo"
-			OnPackageChanged="@OnPackageChanged" ShowOnlyUnavailable="true"/>
+			OnPackageChanged="@OnPackageChanged" OnVersionDeleted="@OnVersionDeleted" ShowOnlyUnavailable="true"/>
 	}
 }
 else
@@ -49,7 +49,7 @@ else
 									<PackageVersionsTable Package="@Package" CanManage="@ShowPackageAdminTools"
 										Editing="@Editing" OnEditing="@OnEditing"
 										OnError="@OnError" OnInfo="@OnInfo"
-										OnPackageChanged="@OnPackageChanged"/>
+										OnPackageChanged="@OnPackageChanged" OnVersionDeleted="@OnVersionDeleted"/>
 								}
 							</MudTabPanel>
 						</MudTabs>
@@ -105,6 +105,9 @@ else
 
 	[Parameter]
 	public EventCallback OnPackageChanged { get; set; }
+
+	[Parameter]
+	public EventCallback<(string PackageName, string Version)> OnVersionDeleted { get; set; }
 
 	[Parameter]
 	public int ActiveTabIndex { get; set; }
