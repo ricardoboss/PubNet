@@ -1,0 +1,36 @@
+name: Verify
+
+on:
+  pull_request:
+    types: [assigned, opened, synchronize, reopened, labeled, unlabeled]
+
+permissions: {}
+
+concurrency:
+  group: verify-changelog-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  changelog:
+    name: Changelog
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const exemptLabels = ['no-changelog', 'dependencies'];
+            if (pr.labels.some(label => exemptLabels.includes(label.name))) {
+              return;
+            }
+
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              ...context.repo, pull_number: pr.number, per_page: 100,
+            });
+
+            if (!files.some(file => file.filename === 'CHANGELOG.md' && file.status !== 'removed')) {
+              core.setFailed('CHANGELOG.md must be updated or an exemption label applied.');
+            }
