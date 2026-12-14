@@ -13,7 +13,7 @@
 					@if (IsMirrored || LocalPatchesEnabled)
 					{
 						<PackageVersionSources @key="sourcePackage" PackageName="@sourcePackage"
-						                       Enabled="@LocalPatchesEnabled" OnChanged="OnPackageChanged"/>
+						                       Enabled="@LocalPatchesEnabled" OnChanged="OnPackageChanged" OnError="@OnError"/>
 					}
 					else
 					{
