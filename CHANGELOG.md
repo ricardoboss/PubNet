@@ -1,4 +1,8 @@
-﻿# v2.1.0
+﻿# Unreleased
+
+- Fixed an error when disabling local patches for a mirrored package with analyzed local versions.
+
+# v2.1.0
 
 ## Upgrade from v2.0.0
 

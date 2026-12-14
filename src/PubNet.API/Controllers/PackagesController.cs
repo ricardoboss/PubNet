@@ -172,7 +172,6 @@ public class PackagesController(
 
 		var package = await db.Packages
 			.Include(p => p.Versions)
-			.ThenInclude(v => v.Analysis)
 			.FirstOrDefaultAsync(p => p.Name == name, cancellationToken);
 
 		if (package is not null && !author.CanManage(package))
@@ -233,7 +232,6 @@ public class PackagesController(
 		var package = await db.Packages
 			.Where(p => p.Name == name)
 			.Include(p => p.Versions)
-			.ThenInclude(v => v.Analysis)
 			.FirstOrDefaultAsync(cancellationToken);
 
 		if (package is null)
@@ -250,14 +248,10 @@ public class PackagesController(
 
 	private async Task DeleteLocalPackageRecordsAsync(Package package, CancellationToken cancellationToken)
 	{
-		var analyses = package.Versions.Select(v => v.Analysis).OfType<PackageVersionAnalysis>().ToArray();
-		foreach (var version in package.Versions)
-			version.Analysis = null;
-
+		// Clear the latest-version reference before deleting versions. Their analyses cascade.
 		package.Latest = null;
 		await db.SaveChangesAsync(cancellationToken);
 
-		db.PackageVersionAnalyses.RemoveRange(analyses);
 		db.PackageVersions.RemoveRange(package.Versions);
 		db.Packages.Remove(package);
 		await db.SaveChangesAsync(cancellationToken);
