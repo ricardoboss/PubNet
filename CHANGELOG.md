@@ -1,6 +1,18 @@
-﻿# Unreleased
+﻿# v2.1.0
 
-* Added an administration dashboard for instance settings and author roles. Administrators can manage packages and versions across the instance.
+## Upgrade from v2.0.0
+
+1. Back up PostgreSQL and package storage before starting the new API. This release adds database tables for local patches and per-version source choices.
+2. Keep the existing database and package volume. Upgrade the API, frontend, and worker together to `v2.1.0`.
+
+## Changes
+
+- Added an administration dashboard for instance settings and author roles. Administrators can manage packages and versions across the instance. Settings supplied by the environment are shown as read-only.
+- Administrators can create regular accounts without opening public registration. PubNet sends a one-time setup link if email is available and lets the administrator copy the same link. Administrators can also generate reset links for existing regular accounts, but not for administrator accounts.
+- Signed-in authors can change their password from their account settings.
+- Enable local patches on a mirrored package to publish local versions alongside mirrored releases. When the same version exists in both places, PubNet serves the local copy by default and the package owner can choose which copy to serve. Private packages are not checked against the mirror unless explicitly linked.
+- Package and version feedback now appears above the README and Versions card. Dependency lists have consistent spacing, and confirmations and prompts use in-app dialogs.
+- Fixed stale frontend startup files causing loading failures after an upgrade. Missing WebAssembly files now return a 404 instead of the frontend HTML.
 
 # v2.0.0
 
