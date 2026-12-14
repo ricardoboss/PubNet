@@ -5,10 +5,6 @@
 1. Back up PostgreSQL and package storage before starting the new API. This release adds database tables for local patches and per-version source choices.
 2. Keep the existing database and package volume. Upgrade the API, frontend, and worker together to `v2.1.0`.
 
-This PubNet upgrade does not require a PostgreSQL major-version upgrade.
-
-If you implement the SDK's `IAuthenticationService` yourself, add the new `ChangePasswordAsync` method before rebuilding. Apps that use PubNet's implementation do not need to implement it.
-
 ## Changes
 
 - Added an administration dashboard for instance settings and author roles. Administrators can manage packages and versions across the instance. Settings supplied by the environment are shown as read-only.
@@ -17,7 +13,6 @@ If you implement the SDK's `IAuthenticationService` yourself, add the new `Chang
 - Enable local patches on a mirrored package to publish local versions alongside mirrored releases. When the same version exists in both places, PubNet serves the local copy by default and the package owner can choose which copy to serve. Private packages are not checked against the mirror unless explicitly linked.
 - Package and version feedback now appears above the README and Versions card. Dependency lists have consistent spacing, and confirmations and prompts use in-app dialogs.
 - Fixed stale frontend startup files causing loading failures after an upgrade. Missing WebAssembly files now return a 404 instead of the frontend HTML.
-- The worker uses CliWrap to run Dart commands.
 
 # v2.0.0
 
