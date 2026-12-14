@@ -27,6 +27,7 @@
 	@if (PackageModel is not null)
 	{
 		<PackageVersionOverview
+			@key="(PackageModel.Name, PackageVersionModel?.Version, PackageVersionModel?.Mirrored ?? PackageModel.Mirrored)"
 			Package="@PackageModel"
 			Version="@PackageVersionModel"
 			OnError="e => Error = e"
