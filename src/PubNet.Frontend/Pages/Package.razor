@@ -8,6 +8,20 @@
 @inject IAnalysisService AnalysisService
 @inject ILogger<Package> Logger
 
+<div aria-live="polite" class="@(Error is not null || Info is not null ? "mb-3" : null)">
+	@if (Error is not null)
+	{
+		<MudAlert Severity="Severity.Error">
+			<strong>Whoops!</strong> @Error
+		</MudAlert>
+	}
+
+	@if (Info is not null)
+	{
+		<MudAlert Severity="Severity.Info">@Info</MudAlert>
+	}
+</div>
+
 <MudStack Spacing="3">
 	@if (PackageModel is not null)
 	{
@@ -21,20 +35,6 @@
 			OnPackageChanged="ReloadPackage"
 			@bind-ActiveTabIndex="ActiveTabIndex"/>
 	}
-
-	<div aria-live="polite">
-		@if (Error is not null)
-		{
-			<MudAlert Severity="Severity.Error">
-				<strong>Whoops!</strong> @Error
-			</MudAlert>
-		}
-
-		@if (Info is not null)
-		{
-			<MudAlert Severity="Severity.Info">@Info</MudAlert>
-		}
-	</div>
 </MudStack>
 
 @code

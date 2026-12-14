@@ -10,11 +10,6 @@ else
 {
 	<MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Error" OnClick="() => _confirmDisable = true" Disabled="@_busy">Disable local patches</MudButton>
 }
-@if (_error is not null)
-{
-	<MudAlert Severity="Severity.Error" Style="flex-basis: 100%;">@_error</MudAlert>
-}
-
 <MudDialog @bind-Visible="_confirmDisable" Options="@PatchDialogOptions">
 	<TitleContent>Disable local patches?</TitleContent>
 	<DialogContent>
@@ -39,7 +34,9 @@ else
 	[Parameter]
 	public bool Enabled { get; set; }
 
-	private string? _error;
+	[Parameter]
+	public EventCallback<string?> OnError { get; set; }
+
 	private bool _busy;
 	private bool _confirmDisable;
 	private static readonly DialogOptions PatchDialogOptions = new()
@@ -52,7 +49,7 @@ else
 	private async Task EnableAsync()
 	{
 		_busy = true;
-		_error = null;
+		await OnError.InvokeAsync(null);
 		try
 		{
 			await Sources.EnableLocalPatchesAsync(PackageName);
@@ -60,7 +57,7 @@ else
 		}
 		catch (PubNetSdkException)
 		{
-			_error = "Could not enable local patches. Check that the configured upstream serves this package.";
+			await OnError.InvokeAsync("Could not enable local patches. Check that the configured upstream serves this package.");
 		}
 		finally
 		{
@@ -72,7 +69,7 @@ else
 	{
 		_confirmDisable = false;
 		_busy = true;
-		_error = null;
+		await OnError.InvokeAsync(null);
 		try
 		{
 			await Sources.DisableLocalPatchesAsync(PackageName);
@@ -80,7 +77,7 @@ else
 		}
 		catch (PubNetSdkException)
 		{
-			_error = "Could not disable local patches.";
+			await OnError.InvokeAsync("Could not disable local patches.");
 		}
 		finally
 		{
