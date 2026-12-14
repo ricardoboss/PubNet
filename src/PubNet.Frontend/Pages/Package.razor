@@ -5,6 +5,7 @@
 
 @using MudBlazor
 @inject IPackagesService PackagesService
+@inject NavigationManager Nav
 @inject IAnalysisService AnalysisService
 @inject ILogger<Package> Logger
 
@@ -33,6 +34,7 @@
 			OnEditing="e => Editing = e"
 			Editing="@Editing"
 			OnPackageChanged="ReloadPackage"
+			OnVersionDeleted="OnVersionDeletedAsync"
 			@bind-ActiveTabIndex="ActiveTabIndex"/>
 	}
 </MudStack>
@@ -63,6 +65,21 @@
 		await base.OnParametersSetAsync();
 
 		ActiveTabIndex = 0;
+		await ReloadPackage();
+	}
+
+	private async Task OnVersionDeletedAsync((string PackageName, string Version) deleted)
+	{
+		if (PackageName != deleted.PackageName)
+			return;
+
+		Info = $"Local version {deleted.Version} has been deleted.";
+		if (PackageVersionUrl is not null && TextGenerator.UrlSegmentToVersion(PackageVersionUrl) == deleted.Version)
+		{
+			Nav.NavigateTo($"/packages/{deleted.PackageName}", replace: true);
+			return;
+		}
+
 		await ReloadPackage();
 	}
 

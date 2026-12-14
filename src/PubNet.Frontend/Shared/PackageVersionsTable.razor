@@ -153,6 +153,9 @@
 	public EventCallback OnPackageChanged { get; set; }
 
 	[Parameter]
+	public EventCallback<(string PackageName, string Version)> OnVersionDeleted { get; set; }
+
+	[Parameter]
 	public bool ShowOnlyUnavailable { get; set; }
 
 	private List<PackageVersionDto>? PackageVersions => Package.Versions;
@@ -282,8 +285,7 @@
 		{
 			await PackagesService.DeletePackageVersionAsync(packageName, version);
 
-			await OnPackageChanged.InvokeAsync();
-			await OnInfo.InvokeAsync($"Local version {version} has been deleted.");
+			await OnVersionDeleted.InvokeAsync((packageName, version));
 		}
 		catch (Exception e)
 		{
