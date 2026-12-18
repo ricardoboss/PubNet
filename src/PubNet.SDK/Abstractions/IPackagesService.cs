@@ -101,4 +101,7 @@ public interface IPackagesService
 	/// <exception cref="AuthenticationRequiredException">If the data source requires authentication, but no credentials were provided</exception>
 	/// <exception cref="PubNetSdkException">In case anything unexpected happens</exception>
 	Task<SearchPackagesResponseDto> SearchPackagesAsync(CancellationToken cancellationToken = default);
+
+	/// <summary>Finds packages by keywords in their names and latest PubSpec descriptions.</summary>
+	Task<SearchPackagesResponseDto> SearchPackagesAsync(string query, CancellationToken cancellationToken = default);
 }

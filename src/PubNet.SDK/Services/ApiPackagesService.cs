@@ -182,11 +182,16 @@ internal sealed class ApiPackagesService(PubNetApiClient apiClient) : IPackagesS
 		}
 	}
 
-	public async Task<SearchPackagesResponseDto> SearchPackagesAsync(CancellationToken cancellationToken = default)
+	public Task<SearchPackagesResponseDto> SearchPackagesAsync(CancellationToken cancellationToken = default) =>
+		SearchPackagesAsync(string.Empty, cancellationToken);
+
+	public async Task<SearchPackagesResponseDto> SearchPackagesAsync(string query, CancellationToken cancellationToken = default)
 	{
 		try
 		{
-			var response = await apiClient.Packages.GetAsync(cancellationToken: cancellationToken);
+			var response = await apiClient.Packages.GetAsync(
+				request => request.QueryParameters.Search = string.IsNullOrWhiteSpace(query) ? null : query,
+				cancellationToken);
 
 			return response ?? throw new UnexpectedResponseException("The response could not be deserialized");
 		}
