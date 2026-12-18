@@ -38,13 +38,14 @@ public class PackagesController(
 	[ProducesResponseType(PubNetStatusCodes.Status400BadRequest, Type = typeof(InvalidQueryErrorDto))]
 	[ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
 	public IActionResult Get([FromQuery] string? q = null, [FromQuery] long? before = null,
-		[FromQuery] int? limit = null)
+		[FromQuery] int? limit = null, [FromQuery] string? search = null)
 	{
 		const int maxLimit = 1000;
 
 		IQueryable<Package> packages = db.Packages.OrderByDescending(p => p.Latest!.PublishedAtUtc);
 
 		if (q != null) packages = packages.Where(p => p.Name.StartsWith(q));
+		if (search is not null) packages = ApplyKeywordSearch(packages, search);
 
 		if (before.HasValue)
 		{
@@ -67,6 +68,20 @@ public class PackagesController(
 		return Ok(new SearchPackagesResponseDto(packages.Include(p => p.Author).ToList().Select(p =>
 			new SearchResultPackageDto(p.Name, p.ReplacedBy, p.IsDiscontinued, p.Author?.UserName, p.Latest?.Version,
 				p.Latest?.PublishedAtUtc))));
+	}
+
+	internal static IQueryable<Package> ApplyKeywordSearch(IQueryable<Package> packages, string search)
+	{
+		foreach (var keyword in search.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+		{
+			var escaped = keyword.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
+			var pattern = $"%{escaped}%";
+			packages = packages.Where(p => EF.Functions.ILike(p.Name, pattern, @"\") ||
+				(p.Latest != null && p.Latest.PubSpec.Description != null &&
+				 EF.Functions.ILike(p.Latest.PubSpec.Description, pattern, @"\")));
+		}
+
+		return packages;
 	}
 
 	[HttpGet("{name}")]
