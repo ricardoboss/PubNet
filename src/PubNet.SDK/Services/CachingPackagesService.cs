@@ -154,8 +154,9 @@ internal sealed class CachingPackagesService(IPackagesService inner, ILogger<Cac
 		return response;
 	}
 
-	public async Task<SearchPackagesResponseDto> SearchPackagesAsync(CancellationToken cancellationToken = default)
-	{
-		return await inner.SearchPackagesAsync(cancellationToken);
-	}
+	public Task<SearchPackagesResponseDto> SearchPackagesAsync(CancellationToken cancellationToken = default) =>
+		inner.SearchPackagesAsync(cancellationToken);
+
+	public Task<SearchPackagesResponseDto> SearchPackagesAsync(string query, CancellationToken cancellationToken = default) =>
+		inner.SearchPackagesAsync(query, cancellationToken);
 }

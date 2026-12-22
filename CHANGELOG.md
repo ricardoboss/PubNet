@@ -1,4 +1,8 @@
-﻿# v2.1.1
+# Unreleased
+
+- Search Browse Packages by package name and the latest version's PubSpec description.
+
+# v2.1.1
 
 - Fixed an error when disabling local patches for a mirrored package with analyzed local versions.
 - After deleting the version you are viewing, PubNet returns to the package page and shows the latest remaining version.

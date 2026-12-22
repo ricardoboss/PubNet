@@ -36,6 +36,12 @@ public abstract class CatalogPage : ComponentBase
 			return;
 		}
 
+		await ReloadCatalogAsync();
+	}
+
+	protected async Task ReloadCatalogAsync()
+	{
+		LoadFailed = false;
 		try
 		{
 			await LoadCatalogAsync();

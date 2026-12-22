@@ -1,4 +1,4 @@
-﻿@page "/browse"
+@page "/browse"
 @page "/browse/packages"
 @using MudBlazor
 @inherits CatalogPage
@@ -8,9 +8,17 @@
 
 <MudStack Spacing="3">
 	<MudText Typo="Typo.h4" HtmlTag="h1">Packages</MudText>
+	<form role="search" aria-label="Packages" @onsubmit="SearchAsync" @onsubmit:preventDefault>
+		<MudStack Row="true" AlignItems="MudBlazor.AlignItems.Center">
+			<MudTextField T="string" Label="Search packages" Variant="MudBlazor.Variant.Outlined"
+			              InputType="MudBlazor.InputType.Search" @bind-Value="_query" Immediate="true"/>
+			<MudButton ButtonType="MudBlazor.ButtonType.Submit" Color="MudBlazor.Color.Primary"
+			           Variant="MudBlazor.Variant.Filled" Disabled="@(_searching || (_response is null && !LoadFailed))">Search</MudButton>
+		</MudStack>
+	</form>
 	@if (LoadFailed)
 	{
-		<MudAlert Severity="Severity.Error">Couldn't load packages. Refresh the page to try again.</MudAlert>
+		<MudAlert Severity="Severity.Error">Couldn't load packages. Try searching again.</MudAlert>
 	}
 	else if (_response is null)
 	{
@@ -18,6 +26,10 @@
 			<MudProgressCircular Indeterminate="true" Size="MudBlazor.Size.Small" aria-hidden="true"/>
 			<MudText>Loading packages…</MudText>
 		</MudStack>
+	}
+	else if (_searched && Packages?.Any() != true)
+	{
+		<MudText role="status">No matching packages.</MudText>
 	}
 	else
 	{
@@ -27,11 +39,32 @@
 
 @code {
 	private SearchPackagesResponseDto? _response;
+	private string _query = string.Empty;
+	private bool _searching;
+	private bool _searched;
 
 	private IEnumerable<SearchResultPackageDto>? Packages => _response?.Packages;
 
 	protected override async Task LoadCatalogAsync()
 	{
-		_response = await PackagesService.SearchPackagesAsync();
+		var query = _query.Trim();
+		_response = await PackagesService.SearchPackagesAsync(query);
+		_searched = query.Length > 0;
+	}
+
+	private async Task SearchAsync()
+	{
+		if (_searching || (_response is null && !LoadFailed))
+			return;
+
+		_searching = true;
+		try
+		{
+			await ReloadCatalogAsync();
+		}
+		finally
+		{
+			_searching = false;
+		}
 	}
 }

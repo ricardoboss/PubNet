@@ -3186,6 +3186,13 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
