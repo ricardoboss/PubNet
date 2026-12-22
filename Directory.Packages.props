@@ -60,6 +60,6 @@
 		<PackageVersion Include="SharpCompress" Version="0.50.8"/>
 		<PackageVersion Include="TRENZ.Lib.RazorMail.MailKit" Version="2.4.2"/>
 		<PackageVersion Include="Vogen" Version="8.0.7"/>
-		<PackageVersion Include="YamlDotNet" Version="18.1.0"/>
+		<PackageVersion Include="YamlDotNet" Version="18.1.2"/>
 	</ItemGroup>
 </Project>
