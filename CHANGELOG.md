@@ -1,4 +1,8 @@
-﻿# v2.1.1
+﻿# Unreleased
+
+- Set explicit `GITHUB_TOKEN` permissions for the .NET build and test workflow.
+
+# v2.1.1
 
 - Fixed an error when disabling local patches for a mirrored package with analyzed local versions.
 - After deleting the version you are viewing, PubNet returns to the package page and shows the latest remaining version.
